@@ -18,13 +18,14 @@
   }
 
   /**
-   * Support / resistance zones for bars[from..to].
+   * Support / resistance zones for bars[from..to] (the chart passes ALL bars).
    * Swing highs and lows are clustered when within tol (= 0.5 * ATR at the last bar).
-   * A zone needs >= minTouches pivots. At most maxPerSide zones on each side of the last close,
-   * keeping the most-touched ones, then named S1.. / R1.. from nearest to farthest.
+   * A zone needs >= minTouches pivots. Each zone is scored by its touches, each touch weighted
+   * 0.5^(age / halfLife) so recent touches count more. The maxPerSide highest-scoring zones on
+   * each side of the last close are kept (no distance limit), then named S1.. / R1.. nearest first.
    */
   function srZones(b, from, to, opts = {}) {
-    const minTouches = opts.minTouches ?? 2, maxPerSide = opts.maxPerSide ?? 4;
+    const minTouches = opts.minTouches ?? 2, maxPerSide = opts.maxPerSide ?? 3, halfLife = opts.halfLife ?? 252;
     const n = to - from + 1;
     const k = swingWindow(n);
     const tol = 0.5 * (b.atr[to] || 0) || b.c[to] * 0.005;
@@ -48,14 +49,15 @@
       hi: Math.max(...c.pts.map(x => x.p)),
       touches: c.pts.length,
       lastIdx: Math.max(...c.pts.map(x => x.i)),
+      score: c.pts.reduce((sum, x) => sum + Math.pow(0.5, (to - x.i) / halfLife), 0),
     }));
     const pick = side => {
       let z = zones.filter(side === "S" ? x => x.price < last : x => x.price >= last);
-      if (z.length > maxPerSide) z = z.sort((a, b2) => b2.touches - a.touches || b2.lastIdx - a.lastIdx).slice(0, maxPerSide);
+      if (z.length > maxPerSide) z = z.sort((a, b2) => b2.score - a.score || b2.lastIdx - a.lastIdx).slice(0, maxPerSide);
       return z.sort((a, b2) => Math.abs(a.price - last) - Math.abs(b2.price - last))
         .map((x, i) => ({ ...x, side, name: side + (i + 1) }));
     };
-    return { support: pick("S"), resistance: pick("R"), window: k, tol };
+    return { support: pick("S"), resistance: pick("R"), window: k, tol, from, halfLife };
   }
 
   /**

@@ -32,6 +32,9 @@
               // push overlapping labels apart (top-down), the line itself stays where it is
               let prev = -Infinity;
               for (const r of rows) { r.ly = Math.max(r.y, prev + H + GAP); prev = r.ly; }
+              // then keep the stack inside the pane at the bottom (bottom-up)
+              let next = mediaSize.height - H / 2 - 1;
+              for (let i = rows.length - 1; i >= 0; i--) { rows[i].ly = Math.min(rows[i].ly, next); next = rows[i].ly - H - GAP; }
               for (const r of rows) {
                 const w = ctx.measureText(r.text).width + 12, x = 4, top = r.ly - H / 2;
                 ctx.fillStyle = r.color;
@@ -113,6 +116,7 @@
     if (!fixed) new ResizeObserver(setPaneHeights).observe(el);
 
     let priceLines = [];
+    const srAll = TA.srZones(b, 0, LAST);
     // resetView=false keeps the user's zoom/scroll when only a checkbox changed
     function apply(rangeKey, show, resetView = true) {
       const len = Math.min(RANGES[rangeKey], N);
@@ -125,11 +129,12 @@
       if (show.rsi && !rsiSeries) addRSI();
       if (!show.rsi && rsiSeries) { chart.removeSeries(rsiSeries); rsiSeries = null; }
 
-      const z = TA.srZones(b, from, to);
+      // levels come from ALL loaded bars, whatever range is on screen
+      const z = srAll;
       const zones = show.sr ? [...z.support, ...z.resistance] : [];
-      const maxT = Math.max(2, ...zones.map(x => x.touches));
+      const maxS = Math.max(...zones.map(x => x.score), 0);
       for (const zone of zones) {
-        const w = zone.touches >= maxT && maxT > 2 ? 3 : zone.touches >= 3 ? 2 : 1;
+        const w = zone.score >= maxS ? 3 : zone.touches >= 3 ? 2 : 1;
         // the price tag stays on the right axis; the name tag is drawn on the left (LeftLabels)
         priceLines.push(candles.createPriceLine({
           price: zone.price, color: C(zone.side === "S" ? "--support" : "--resist"),
@@ -174,11 +179,11 @@
       : " และเกิด Bearish divergence (ราคาทำจุดสูงใหม่แต่ RSI ไม่ทำตาม) ส่งสัญญาณแรงซื้อเริ่มอ่อนลง";
     const res = z.resistance.length ? `ต้าน ${two(z.resistance)}` : "ไม่พบแนวต้านเหนือราคา";
     const sup = z.support.length ? `รับ ${two(z.support)}` : "ไม่พบแนวรับใต้ราคา";
-    txt += ` กรอบสำคัญ (ช่วง ${rangeKey}) ${res} ${sup}`;
+    txt += ` แนวสำคัญจากข้อมูลทั้งหมด ${res} ${sup}`;
 
     const lvl = arr => arr.length
       ? arr.map(x => `<span class="lv">${x.name} ${fmtNum(x.price, dp)} <span class="tc">(แตะ ${x.touches} ครั้ง)</span></span>`).join("")
-      : `<span class="muted">ไม่พบโซนในช่วง ${rangeKey}</span>`;
+      : `<span class="muted">ไม่พบโซนในฝั่งนี้</span>`;
     const divTxt = recent ? (recent.type === "bullish" ? "Bullish divergence" : "Bearish divergence") : "";
     const rsiHTML = `${rs} (${r.toFixed(1)})` + (recent
       ? `<span class="lv" style="color:var(${recent.type === "bullish" ? "--div-bull" : "--div-bear"})">${divTxt}</span>` : "");
@@ -187,7 +192,7 @@
       trendHTML: trendChip(A.trend), last: fmtNum(last, dp),
       supHTML: lvl(z.support), resHTML: lvl(z.resistance), rsiHTML,
       narr: txt,
-      note: `แนวรับ/แนวต้านคำนวณจาก swing high/low ช่วง ${rangeKey} (หน้าต่าง ±${z.window} แท่ง) รวมจุดที่ห่างกันไม่เกิน ${fmtNum(z.tol, dp)} (0.5×ATR) และแตะอย่างน้อย 2 ครั้ง`,
+      note: `แนวรับ/แนวต้านคำนวณจาก swing high/low ของข้อมูลทั้งหมด (ตั้งแต่ ${thDate(b.t[z.from])}, หน้าต่าง ±${z.window} แท่ง) รวมจุดที่ห่างกันไม่เกิน ${fmtNum(z.tol, dp)} (0.5×ATR) แตะอย่างน้อย 2 ครั้ง แล้วเลือกฝั่งละ 3 โซนที่คะแนนสูงสุด (นับจำนวนครั้งที่แตะ โดยการแตะเมื่อ 1 ปีก่อนมีน้ำหนักครึ่งหนึ่งของการแตะล่าสุด) ไม่ขึ้นกับช่วงเวลาที่เลือกดู`,
     };
   }
 
