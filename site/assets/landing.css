@@ -1,12 +1,12 @@
 /* Landing page (index.html): dark finance theme. Builds on style.css tokens. */
-body.landing { background: radial-gradient(1200px 700px at 85% 20%, rgba(140,192,255,.26), transparent 60%), linear-gradient(165deg, #2a62ad 0%, #22549a 45%, #1c4886 100%) fixed; color: #dbe5f3; margin: 0; overflow-x: hidden; }
+body.landing { background: radial-gradient(1200px 700px at 85% 20%, rgba(120,175,255,.22), transparent 60%), linear-gradient(165deg, #1f4d8c 0%, #193f75 45%, #143462 100%) fixed; color: #dbe5f3; margin: 0; overflow-x: hidden; }
 .lp-card { min-width: 0; }
 .landing .muted { color: #9db3d3; }
 
 .lp-hero { position: relative; overflow: hidden; background:
   radial-gradient(1100px 500px at 85% -10%, rgba(47,123,255,.25), transparent 60%),
   radial-gradient(700px 320px at 0% 0%, rgba(24,194,156,.10), transparent 60%),
-  linear-gradient(135deg, #3373c8 0%, #2a62ad 50%, rgba(42,98,173,0) 100%); }
+  linear-gradient(135deg, #2760ae 0%, #1f4d8c 50%, rgba(31,77,140,0) 100%); }
 .lp-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
   background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
   background-size: 48px 48px; mask-image: linear-gradient(180deg, #000 40%, transparent 100%); }
@@ -44,7 +44,7 @@ body.landing { background: radial-gradient(1200px 700px at 85% 20%, rgba(140,192
 .lp-section-head p { margin: 0; color: #c3d6f0; font-size: 14px; }
 .lp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .lp-card { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 22px 22px 18px; border-radius: 16px;
-  background: linear-gradient(180deg, rgba(58,112,186,.72), rgba(40,90,160,.72)); border: 1px solid rgba(170,205,255,.28); box-shadow: 0 10px 30px rgba(4,16,40,.25), inset 0 1px 0 rgba(255,255,255,.06);
+  background: linear-gradient(180deg, rgba(44,92,158,.68), rgba(30,70,128,.68)); border: 1px solid rgba(150,190,250,.24); box-shadow: 0 10px 30px rgba(4,16,40,.25), inset 0 1px 0 rgba(255,255,255,.06);
   transition: transform .18s, border-color .18s, box-shadow .18s; overflow: hidden; }
 .lp-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--acc); opacity: .9; }
 .lp-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--acc) 55%, transparent); box-shadow: 0 16px 40px rgba(0,0,0,.35); }
