@@ -286,6 +286,25 @@ def write_bars_only(aid, name, source, df):
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def write_asset(aid, name, group, kind, source, df, trend, strategy, quadrant, intraday, as_of):
+    """Per-asset JSON for the chart page: daily bars and indicators."""
+    close = df["close"]
+    e50, e200 = ema(close, C.EMA_FAST), ema(close, C.EMA_SLOW)
+    rs, at = rsi(close, C.RSI_LEN), atr(df, C.ATR_LEN)
+    (ASSET_DIR / f"{aid}.json").write_text(json.dumps({
+        "id": aid, "name": name, "group": group, "kind": kind, "source": source,
+        "trend": trend, "strategy": strategy, "quadrant": quadrant,
+        "intraday": intraday, "asOf": as_of,
+        "bars": {
+            "t": [d.strftime("%Y-%m-%d") for d in df.index],
+            "o": [r(v, 4) for v in df["open"]], "h": [r(v, 4) for v in df["high"]],
+            "l": [r(v, 4) for v in df["low"]], "c": [r(v, 4) for v in close],
+            "ema50": [r(v, 4) for v in e50], "ema200": [r(v, 4) for v in e200],
+            "rsi": [r(v, 2) for v in rs], "atr": [r(v, 4) for v in at],
+        },
+    }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 # ---------------------------------------------------------------- main
 def main():
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
@@ -298,6 +317,9 @@ def main():
     frames, sources, fetched, fresh = {}, {}, {}, 0
     targets = ([(a[0], a[3], a[4]) for a in C.ASSETS] + [(C.BENCHMARK[0], C.BENCHMARK[2], C.BENCHMARK[3])]
                + [(a[0], a[2], a[3]) for a in C.AUX])
+    asset_ids = {a[0] for a in C.ASSETS}
+    fx_only = [p for p in C.FX_PAIRS if p[0] not in asset_ids]   # FX page pairs not already assets
+    targets += [(p[0], p[2], p[3]) for p in fx_only]
     for aid, sym, ex in targets:
         df = fetch(tv, sym, ex)
         if df is not None:
@@ -366,18 +388,17 @@ def main():
             perf[aid] = {k: r(v) for k, v in performance(close).items()}
             rot[aid] = monthly_returns(close, C.ROTATION_MONTHS)
 
-        (ASSET_DIR / f"{aid}.json").write_text(json.dumps({
-            "id": aid, "name": name, "group": group, "kind": kind, "source": sources[aid],
-            "trend": trend, "strategy": strategy, "quadrant": quadrant,
-            "intraday": intraday, "asOf": as_of,
-            "bars": {
-                "t": [d.strftime("%Y-%m-%d") for d in df.index],
-                "o": [r(v, 4) for v in df["open"]], "h": [r(v, 4) for v in df["high"]],
-                "l": [r(v, 4) for v in df["low"]], "c": [r(v, 4) for v in close],
-                "ema50": [r(v, 4) for v in e50], "ema200": [r(v, 4) for v in e200],
-                "rsi": [r(v, 2) for v in rs], "atr": [r(v, 4) for v in at],
-            },
-        }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        write_asset(aid, name, group, kind, sources[aid], df, trend, strategy, quadrant, intraday, as_of)
+
+    # FX page pairs: chart files only (trend, EMA, RSI, S/R on the chart page); not on the dashboard
+    for aid, name, *_ in fx_only:
+        if aid not in frames:
+            continue
+        df = frames[aid]
+        close = df["close"]
+        trend = trend_of(float(close.iloc[-1]), float(ema(close, C.EMA_FAST).iloc[-1]), float(ema(close, C.EMA_SLOW).iloc[-1]))
+        intraday, as_of = bar_status(aid, close.index[-1], fetched.get(aid))
+        write_asset(aid, name, C.FX_GROUP, "other", sources[aid], df, trend, None, None, intraday, as_of)
 
     # keep benchmark bars so the "use previous data" fallback works for it too
     if bm_id in frames:

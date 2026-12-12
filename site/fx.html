@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FX Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css?v=20261213f">
+</head>
+<body class="val-page credit-page fx-page">
+<header class="masthead">
+  <div class="mast-inner">
+    <div class="brand">
+      <span class="eyebrow">Global Markets · Currencies</span>
+      <h1>FX Monitor</h1>
+    </div>
+    <div class="mast-meta">
+      <div><span class="live-dot"></span><span id="asof">กำลังโหลดข้อมูล…</span></div>
+      <div>ดอลลาร์เทียบสกุลหลักและเอเชีย · ความแข็งของแต่ละสกุล · เทรนด์และความผันผวน · ค่าเงินบาท</div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="ไปยังส่วนต่างๆ">
+  <div class="secnav-inner">
+    <a href="index.html">← Technical Dashboard</a>
+    <a href="#today">ภาพรวม</a>
+    <a href="#rates">อัตราแลกเปลี่ยน</a>
+    <a href="#strength">ความแข็งค่าเงิน</a>
+    <a href="#tech">เทรนด์และความผันผวน</a>
+    <a href="#asia">เอเชียและเงินบาท</a>
+    <a href="#corr">Correlation</a>
+    <a href="#method">วิธีอ่าน</a>
+  </div>
+</nav>
+<div class="wrap">
+  <section class="card anchor" id="today">
+    <div class="card-head">
+      <div><h2>ภาพรวมวันนี้</h2></div>
+      <p class="sub" id="today-src"></p>
+    </div>
+    <div class="ctiles" id="tiles"></div>
+    <p class="credit-lead" id="lead"></p>
+  </section>
+
+  <section class="card anchor" id="rates">
+    <div class="card-head">
+      <div>
+        <h2>อัตราแลกเปลี่ยน (ECB reference rate)</h2>
+        <p class="sub">เขียนแบบตลาด: EUR/USD = ดอลลาร์ต่อ 1 ยูโร (ขึ้น = ดอลลาร์อ่อน) · USD/JPY = เยนต่อ 1 ดอลลาร์ (ขึ้น = ดอลลาร์แข็ง) · คอลัมน์สุดท้ายบอกทิศของดอลลาร์เอง</p>
+      </div>
+    </div>
+    <div class="scroll-x"><table class="sum ctable" id="t-rates"></table></div>
+  </section>
+
+  <section class="card anchor" id="broad">
+    <div class="card-head">
+      <div>
+        <h2>Broad dollar</h2>
+        <p class="sub">ดัชนีดอลลาร์เทียบคู่ค้าถ่วงตามการค้า (Fed, ม.ค. 2006 = 100) · Fed ประกาศรายสัปดาห์ · ชี้ที่กราฟเพื่อดูค่ารายวัน</p>
+      </div>
+      <div class="seg" id="broad-range" role="group" aria-label="ช่วงเวลา"></div>
+    </div>
+    <div class="cchart" id="ch-broad"></div>
+  </section>
+
+  <div class="credit-pair">
+    <section class="card anchor" id="strength">
+      <div class="card-head">
+        <div>
+          <h2>ความแข็งของแต่ละสกุล</h2>
+          <p class="sub">การเปลี่ยนแปลงเทียบค่าเฉลี่ยของอีก 20 สกุล (%) · บวก = แข็งกว่าตลาดโดยรวม · กดหัวคอลัมน์เพื่อเรียง</p>
+        </div>
+      </div>
+      <div class="scroll-x"><table class="sum ctable strength" id="t-strength"></table></div>
+    </section>
+
+    <section class="card anchor" id="rrg">
+      <div class="card-head">
+        <div>
+          <h2>RRG ค่าเงิน</h2>
+          <p class="sub">เทียบตะกร้าทุกสกุล รายสัปดาห์ · หาง 8 สัปดาห์ · วนตามเข็มนาฬิกา Improving → Leading → Weakening → Lagging</p>
+        </div>
+        <div class="seg" id="rrg-group" role="group" aria-label="กลุ่มสกุลเงิน"></div>
+      </div>
+      <div class="cchart fxrrg" id="ch-rrg"></div>
+    </section>
+  </div>
+
+  <section class="card anchor" id="tech">
+    <div class="card-head">
+      <div>
+        <h2>เทรนด์ ความยืด และความผันผวน</h2>
+        <p class="sub">ราคาตลาดรายวันจาก TradingView ใช้เกณฑ์เดียวกับหน้า Technical · คลิกชื่อคู่เงินเพื่อเปิดกราฟพร้อมแนวรับแนวต้าน · ชี้ที่แถวเพื่อดูรายละเอียด</p>
+      </div>
+    </div>
+    <div class="scroll-x"><table class="sum ctable tech" id="t-tech"></table></div>
+    <p class="muted note">ห่าง EMA200 (σ) = ระยะห่างวันนี้เทียบความผันแปรของระยะห่างในอดีต ±2σ ขึ้นไป = ยืดมาก · กรอบ 52 สัปดาห์ 100% = ที่จุดสูงสุด · ในประวัติ ECB = วันนี้สูงกว่ากี่ % ของวันทั้งหมดตั้งแต่ปีที่ระบุ · ความผันผวน 20 วันแบบต่อปี และเทียบช่วง ~4 ปี (80% ขึ้นไป = ผันผวนสูงผิดปกติ)</p>
+  </section>
+
+  <section class="card anchor" id="asia">
+    <div class="card-head">
+      <div>
+        <h2>เอเชียและเงินบาท</h2>
+        <p class="sub">ค่าเงินเอเชียเทียบดอลลาร์ (บวก = แข็งค่า) และเงินบาทเทียบแต่ละสกุล (บวก = บาทแข็งค่า)</p>
+      </div>
+      <div class="seg" id="asia-win" role="group" aria-label="ช่วงเวลา"></div>
+    </div>
+    <div class="credit-pair inner">
+      <div class="cchart abars" id="ch-asia"></div>
+      <div class="scroll-x"><table class="sum ctable" id="t-thb"></table></div>
+    </div>
+    <div class="charts-head">
+      <h3>เงินบาทเทียบตะกร้าเอเชียและดอลลาร์ <span class="muted">· 3 ปี ตั้งต้น 100 · ขึ้น = บาทแข็ง · ตะกร้า = ค่าเฉลี่ยของ CNY HKD KRW INR SGD MYR IDR PHP JPY</span></h3>
+    </div>
+    <div class="cchart" id="ch-thb"></div>
+    <p class="muted note">บาทเทียบตะกร้าเอเชีย: <span id="thb-sum"></span></p>
+  </section>
+
+  <section class="card anchor" id="corr">
+    <div class="card-head">
+      <div>
+        <h2>Correlation กับตลาดอื่น</h2>
+        <p class="sub">ความสัมพันธ์ของการเปลี่ยนแปลงรายวัน (yield ใช้ส่วนต่าง ที่เหลือใช้ % ) · +1 = เคลื่อนไปทางเดียวกัน −1 = สวนทาง · ค่าใกล้ 0 = ไม่สัมพันธ์</p>
+      </div>
+      <div class="seg" id="corr-win" role="group" aria-label="ช่วงเวลา"></div>
+    </div>
+    <div class="scroll-x"><table class="sum ctable corr" id="t-corr"></table></div>
+  </section>
+
+  <details class="card collapsible anchor" id="method">
+    <summary><h2>วิธีอ่านและที่มาของข้อมูล</h2><span class="toggle-hint"></span></summary>
+    <ul class="val-method">
+      <li><b>อัตรา ECB</b> คืออัตราอ้างอิงที่ธนาคารกลางยุโรปประกาศวันละครั้ง 14:15 น. เวลาแฟรงก์เฟิร์ต (ไม่ใช่ราคาปิด และไม่มีวันหยุดของยุโรป) · คู่ที่ไม่มียูโรคำนวณจากอัตรา ECB สองตัวในวันเดียวกัน เช่น USD/JPY = (เยนต่อยูโร) ÷ (ดอลลาร์ต่อยูโร) · ตัวเลขจึงต่างจากราคาตลาดเล็กน้อย</li>
+      <li><b>ความแข็งของแต่ละสกุล</b> = การเปลี่ยนแปลง (log) ของสกุลนั้นเทียบดอลลาร์ ลบค่าเฉลี่ยของสกุลอื่นทั้งหมด จึงแยกได้ว่าคู่เงินขยับเพราะฝั่งไหน</li>
+      <li><b>RRG</b> ใช้สูตรเดียวกับ RRG หน้าแรก (RS-Ratio / RS-Momentum สูตรประมาณของ JdK) แต่เทียบกับตะกร้าทุกสกุลแทนดัชนีหุ้นโลก</li>
+      <li><b>เทรนด์</b> ใช้ราคาตลาดจาก TradingView: Uptrend = ราคา &gt; EMA50 &gt; EMA200, Downtrend = กลับกัน, นอกนั้น Sideways · RSI 14 วัน ≥ 70 ซื้อมาก ≤ 30 ขายมาก · สำหรับคู่ USD/xxx Uptrend = ดอลลาร์แข็ง</li>
+      <li><b>ความผันผวน</b> = ส่วนเบี่ยงเบนมาตรฐานของผลตอบแทนรายวัน 20 วัน คูณ √252 (ต่อปี)</li>
+      <li><b>Correlation</b> ใช้ราคาปิดตลาดรายวันจาก TradingView ในวันที่ทั้งสองฝั่งมีข้อมูล</li>
+      <li><b>Broad dollar</b> (DTWEXBGS) ของ Fed ประกาศรายสัปดาห์ ค่าล่าสุดอาจเก่าราว 1 สัปดาห์ ต่างจาก DXY ในหน้าแรกซึ่งเทียบ 6 สกุล ยูโรมีน้ำหนักมากที่สุด</li>
+      <li>อัปเดตพร้อมรอบข้อมูลตลาด</li>
+    </ul>
+    <p class="muted" id="fx-source"></p>
+  </details>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+<script src="assets/vendor/d3.min.js"></script>
+<script src="assets/common.js?v=20261213f"></script>
+<script src="assets/linechart.js?v=20261213f"></script>
+<script src="assets/fx.js?v=20261213f"></script>
+</body>
+</html>

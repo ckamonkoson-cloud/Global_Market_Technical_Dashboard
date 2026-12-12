@@ -5,7 +5,12 @@
   const TREND_TH = { UPTREND: "ขาขึ้น", DOWNTREND: "ขาลง", SIDEWAYS: "ออกข้าง (Sideways)" };
   const RSI_TH = { Overbought: "อยู่ในโซน Overbought (สูงกว่า 70)", Oversold: "อยู่ในโซน Oversold (ต่ำกว่า 30)", Neutral: "อยู่โซนกลาง" };
 
-  function decimals(b) { const c = b.c[b.c.length - 1]; return c >= 10 ? 2 : 3; }
+  // FX pairs quoted below 10 (EUR/USD 1.0820, USD/CHF 0.8592) need 4 decimals; yields keep 3
+  function decimals(b, A) {
+    const c = b.c[b.c.length - 1];
+    if (c >= 10) return 2;
+    return A && A.group === "อัตราแลกเปลี่ยน" ? 4 : 3;
+  }
 
   // Support/resistance labels drawn at the LEFT edge of the price pane, so they never cover
   // the latest candles. Drawn on the chart canvas, so takeScreenshot() includes them.
@@ -59,7 +64,7 @@
    */
   function create(el, A, opts = {}) {
     const LW = root.LightweightCharts, C = cssVar, b = A.bars, N = b.t.length, LAST = N - 1;
-    const dp = decimals(b);
+    const dp = decimals(b, A);
     const font = getComputedStyle(document.body).fontFamily;
     const fixed = opts.width && opts.height;
     const chart = LW.createChart(el, {
@@ -78,10 +83,19 @@
       ...(fixed ? { handleScroll: false, handleScale: false } : {}),
     });
 
+    // the price scale always stretches to include every drawn support/resistance line
+    // (2 above + 2 below), even when a level lies outside the candles on screen
+    let srPrices = [];
     const candles = chart.addSeries(LW.CandlestickSeries, {
       upColor: C("--candle-up"), downColor: C("--candle-down"), borderVisible: false,
       wickUpColor: C("--candle-up"), wickDownColor: C("--candle-down"),
       priceFormat: { type: "price", precision: dp, minMove: 1 / 10 ** dp },
+      autoscaleInfoProvider: original => {
+        const res = original();
+        if (!res || !res.priceRange || !srPrices.length) return res;
+        const r = res.priceRange;
+        return { ...res, priceRange: { minValue: Math.min(r.minValue, ...srPrices), maxValue: Math.max(r.maxValue, ...srPrices) } };
+      },
     });
     candles.setData(b.t.map((t, i) => ({ time: t, open: b.o[i], high: b.h[i], low: b.l[i], close: b.c[i] })));
     const labels = new LeftLabels(font);
@@ -132,6 +146,7 @@
       // levels come from ALL loaded bars, whatever range is on screen
       const z = srAll;
       const zones = show.sr ? [...z.support, ...z.resistance] : [];
+      srPrices = zones.map(x => x.price);
       const maxS = Math.max(...zones.filter(x => x.kind === "zone").map(x => x.score), 0);
       for (const zone of zones) {
         // relaxed levels (single swing, recent extreme, Fibonacci projection) are thin dotted lines

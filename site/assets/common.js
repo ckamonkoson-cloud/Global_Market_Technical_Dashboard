@@ -39,7 +39,12 @@ const ASSET_ICON = {
   SPX: "us", IXIC: "us", NDX: "us", RUT: "us", US10Y: "us", US02Y: "us",
   SXXP: "eu", NI225: "jp", TOPIX: "jp", CSI300: "cn", SSEC: "cn",
   HSI: "hk", HSTECH: "hk", HSCEI: "hk", SENSEX: "in", KOSPI: "kr", SET: "th",
-  USDTHB: ["us", "th"], XAUUSD: "@gold", BRENT: "@oil", DXY: "@dollar", VIX: "@vix",
+  USDTHB: ["us", "th"], XAUUSD: "@gold",
+  // FX page pairs (base, quote)
+  EURUSD: ["eu", "us"], USDJPY: ["us", "jp"], GBPUSD: ["gb", "us"], USDCHF: ["us", "ch"], USDCAD: ["us", "ca"],
+  AUDUSD: ["au", "us"], NZDUSD: ["nz", "us"], USDSEK: ["us", "se"], USDNOK: ["us", "no"], USDCNY: ["us", "cn"],
+  USDHKD: ["us", "hk"], USDKRW: ["us", "kr"], USDINR: ["us", "in"], USDSGD: ["us", "sg"], USDMYR: ["us", "my"],
+  USDIDR: ["us", "id"], USDPHP: ["us", "ph"], USDMXN: ["us", "mx"], USDBRL: ["us", "br"], BRENT: "@oil", DXY: "@dollar", VIX: "@vix",
 };
 const DRAWN_ICON = {
   gold: `<rect width="20" height="15" rx="2" fill="#5a4a1c"/><path d="M3 12l2-4h4l2 4z M9 12l2-4h4l2 4z M6 7.5l2-4h4l2 4z" fill="#f2c94c" stroke="#a87f12" stroke-width=".6"/>`,

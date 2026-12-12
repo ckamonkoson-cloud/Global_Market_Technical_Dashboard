@@ -54,6 +54,36 @@ SESSION_CLOSE = {
     "VIX": ("America/New_York", "16:20"),
 }
 
+# Currency pairs for the FX page (fx.html): market quotes from TradingView for the technical scan
+# and the chart page; the FX page's tables use ECB reference rates (scripts/build_fx.py).
+# Not shown on the main dashboard. USDTHB is already an asset above and is reused.
+# id, name, symbol, exchange, base, quote
+FX_PAIRS = [
+    ("EURUSD", "EUR/USD", "EURUSD", "FX_IDC", "EUR", "USD"),
+    ("USDJPY", "USD/JPY", "USDJPY", "FX_IDC", "USD", "JPY"),
+    ("GBPUSD", "GBP/USD", "GBPUSD", "FX_IDC", "GBP", "USD"),
+    ("USDCHF", "USD/CHF", "USDCHF", "FX_IDC", "USD", "CHF"),
+    ("USDCAD", "USD/CAD", "USDCAD", "FX_IDC", "USD", "CAD"),
+    ("AUDUSD", "AUD/USD", "AUDUSD", "FX_IDC", "AUD", "USD"),
+    ("NZDUSD", "NZD/USD", "NZDUSD", "FX_IDC", "NZD", "USD"),
+    ("USDSEK", "USD/SEK", "USDSEK", "FX_IDC", "USD", "SEK"),
+    ("USDNOK", "USD/NOK", "USDNOK", "FX_IDC", "USD", "NOK"),
+    ("USDCNY", "USD/CNY", "USDCNY", "FX_IDC", "USD", "CNY"),
+    ("USDHKD", "USD/HKD", "USDHKD", "FX_IDC", "USD", "HKD"),
+    ("USDKRW", "USD/KRW", "USDKRW", "FX_IDC", "USD", "KRW"),
+    ("USDINR", "USD/INR", "USDINR", "FX_IDC", "USD", "INR"),
+    ("USDSGD", "USD/SGD", "USDSGD", "FX_IDC", "USD", "SGD"),
+    ("USDMYR", "USD/MYR", "USDMYR", "FX_IDC", "USD", "MYR"),
+    ("USDIDR", "USD/IDR", "USDIDR", "FX_IDC", "USD", "IDR"),
+    ("USDPHP", "USD/PHP", "USDPHP", "FX_IDC", "USD", "PHP"),
+    ("USDTHB", "USD/THB", "USDTHB", "FX_IDC", "USD", "THB"),
+    ("USDMXN", "USD/MXN", "USDMXN", "FX_IDC", "USD", "MXN"),
+    ("USDBRL", "USD/BRL", "USDBRL", "FX_IDC", "USD", "BRL"),
+]
+FX_GROUP = "อัตราแลกเปลี่ยน"
+for _p in FX_PAIRS:   # FX daily bars roll at 17:00 New York
+    SESSION_CLOSE.setdefault(_p[0], ("America/New_York", "17:00"))
+
 # Inputs used only by the Risk-On / Risk-Off gauge (not shown as rows).
 # id, name, symbol, exchange
 AUX = [

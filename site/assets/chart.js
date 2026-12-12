@@ -11,6 +11,11 @@
   }
   if (!A.bars.ema50) { document.getElementById("title").textContent = "ไม่มีกราฟสำหรับ " + A.name; return; }
 
+  // opened from the FX page: the back link returns there
+  if (/\/fx\.html/.test(document.referrer)) {
+    const back = document.querySelector("a.back");
+    if (back) { back.href = "fx.html#tech"; back.textContent = "← กลับไปหน้า FX"; }
+  }
   const b = A.bars, LAST = b.t.length - 1;
   document.title = `Technical Chart: ${A.name}`;
   document.getElementById("title").innerHTML = `${assetIcon(A)}Technical Chart: ${esc(A.name)}`;

@@ -48,6 +48,11 @@ jobs:
         continue-on-error: true
         run: python scripts/build_credit.py
 
+      - name: Build FX page data (ECB, FRED, market bars)
+        # Reads the market bars written above. If ECB or FRED is down, keep the previous file.
+        continue-on-error: true
+        run: python scripts/build_fx.py
+
       - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
