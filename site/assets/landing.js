@@ -18,7 +18,7 @@
     const svg = document.getElementById("lp-bg");
     if (!spx || !spx.spark) return;
     const v = spx.spark, W = 1200, H = 400;
-    const x = d3.scaleLinear([0, v.length - 1], [0, W]), y = d3.scaleLinear(d3.extent(v), [H * 0.96, H * 0.6]);
+    const x = d3.scaleLinear([0, v.length - 1], [0, W]), y = d3.scaleLinear(d3.extent(v), [H * 0.95, H * 0.4]);
     const line = d3.line().x((d, i) => x(i)).y(d => y(d)).curve(d3.curveMonotoneX);
     const area = d3.area().x((d, i) => x(i)).y0(H).y1(d => y(d)).curve(d3.curveMonotoneX);
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -50,7 +50,6 @@
     if (S) {
       const t = new Date(S.generated).toLocaleString("th-TH-u-ca-gregory", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
       document.getElementById("lp-asof").innerHTML = `อัปเดตล่าสุด ${t} น.`;
-      tape(S);
       heroBg(S.assets.find(a => a.id === "SPX"));
     }
     const cards = [];

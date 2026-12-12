@@ -5,17 +5,17 @@ body.landing { background: #07111f; color: #dbe5f3; margin: 0; overflow-x: hidde
 
 .lp-hero { position: relative; overflow: hidden; background:
   radial-gradient(1100px 500px at 85% -10%, rgba(47,123,255,.25), transparent 60%),
-  radial-gradient(800px 400px at -10% 110%, rgba(24,194,156,.14), transparent 60%),
+  radial-gradient(700px 320px at 0% 0%, rgba(24,194,156,.10), transparent 60%),
   linear-gradient(180deg, #0a1628 0%, #07111f 100%); }
 .lp-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
   background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
   background-size: 48px 48px; mask-image: linear-gradient(180deg, #000 40%, transparent 100%); }
-.lp-bg { position: absolute; left: 0; right: 0; bottom: 56px; width: 100%; height: 70%; pointer-events: none; }
+.lp-bg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 38%; pointer-events: none; }
 .lp-top, .lp-hero-inner, .lp-tape-inner, .lp-main, .lp-foot { max-width: 1320px; margin: 0 auto; padding-left: 24px; padding-right: 24px; box-sizing: border-box; }
 .lp-top { position: relative; display: flex; justify-content: space-between; align-items: center; padding-top: 18px; font-size: 13.5px; }
 .lp-top .sb-home { color: #fff; text-decoration: none; font-size: 15px; }
 .lp-live { color: #9fb2cf; display: flex; align-items: center; gap: 8px; }
-.lp-hero-inner { position: relative; padding-top: 72px; padding-bottom: 64px; }
+.lp-hero-inner { position: relative; padding-top: 64px; padding-bottom: 88px; }
 .lp-eyebrow { text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 700; color: #5b9bff; margin: 0 0 14px; }
 .lp-hero h1 { font-size: clamp(34px, 5.2vw, 60px); line-height: 1.12; margin: 0; color: #fff; font-weight: 700; letter-spacing: -.5px; }
 .lp-hero h1 span { background: linear-gradient(90deg, #5b9bff, #2fd3a8); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -38,7 +38,7 @@ body.landing { background: #07111f; color: #dbe5f3; margin: 0; overflow-x: hidde
 .lp-tk .c { font-size: 12px; font-variant-numeric: tabular-nums; }
 .landing .up { color: #2fd3a8; } .landing .down { color: #ff6b7d; } .landing .flat { color: #8ea3c2; }
 
-.lp-main { padding-top: 56px; padding-bottom: 32px; }
+.lp-main { padding-top: 40px; padding-bottom: 40px; }
 .lp-section-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
 .lp-section-head h2 { font-size: 26px; margin: 0; color: #fff; }
 .lp-section-head p { margin: 0; color: #8ea3c2; font-size: 14px; }

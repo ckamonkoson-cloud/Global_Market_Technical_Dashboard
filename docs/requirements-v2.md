@@ -570,3 +570,5 @@ Strategy glossary (หุบ)
 - **Technical Dashboard ย้ายเป็น `technical.html`** ลิงก์ Chart Pack (`pack.html`) ยังอยู่ใต้หน้านี้; ปุ่มกลับของ `chart.html` และ `pack.html` ชี้ไปที่ `technical.html`
 - **แถบหัวข้อ (site bar)** ด้านบนทุกหน้ายกเว้น landing และ Chart Pack: Technical · Valuation · Credit · FX · Central banks · Funding, ไฮไลต์หน้าปัจจุบัน (สร้างใน `common.js` จาก `SITE_TOPICS`)
 - ลิงก์ "← Technical Dashboard" ในเมนูของหน้าหัวข้ออื่นถูกเอาออก เพราะแถบหัวข้อทำหน้าที่แทน
+- landing มีแค่หัวเรื่องกับการ์ด 6 หัวข้อ (ตามที่ผู้ใช้ขอ ไม่มีคำโปรย ปุ่ม แถบราคา หรือส่วนอธิบาย)
+- **ธีมสีเข้มของ landing ใช้กับทุกหน้าบนจอ:** โทนกรมท่า `#07111f` เป็นค่าเริ่มต้นเสมอ (ไม่ขึ้นกับการตั้งค่าโหมดมืดของเครื่อง) masthead ใช้ gradient และตารางเส้นแบบเดียวกับ landing · ตอนพิมพ์/Export PDF ยังเป็นพื้นขาว และ Chart Pack (`pack.html`) ล็อกเป็นธีมสว่าง (`data-theme="light"`) เพราะเป็นเอกสารสำหรับพิมพ์
