@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Central Bank Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css?v=20261213g">
+</head>
+<body class="val-page credit-page fx-page cb-page">
+<header class="masthead">
+  <div class="mast-inner">
+    <div class="brand">
+      <span class="eyebrow">Global Markets · Central banks</span>
+      <h1>Central Bank Monitor</h1>
+    </div>
+    <div class="mast-meta">
+      <div><span class="live-dot"></span><span id="asof">กำลังโหลดข้อมูล…</span></div>
+      <div>ดอกเบี้ยนโยบายของธนาคารกลางหลัก 7 แห่งและเอเชีย 7 แห่ง รวม ธปท.</div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="ไปยังส่วนต่างๆ">
+  <div class="secnav-inner">
+    <a href="index.html">← Technical Dashboard</a>
+    <a href="#today">ภาพรวม</a>
+    <a href="#banks">ทุกธนาคาร</a>
+    <a href="#history">ย้อนหลัง</a>
+    <a href="#changes">การปรับในรอบปี</a>
+    <a href="#method">วิธีอ่าน</a>
+  </div>
+</nav>
+<div class="wrap">
+  <section class="card anchor" id="today">
+    <div class="card-head">
+      <div><h2>ธนาคารกลางหลัก</h2></div>
+      <p class="sub" id="today-src"></p>
+    </div>
+    <div class="ctiles cb7" id="tiles"></div>
+    <p class="credit-lead" id="lead"></p>
+  </section>
+
+  <section class="card anchor" id="banks">
+    <div class="card-head">
+      <div>
+        <h2>ดอกเบี้ยนโยบาย 14 ธนาคารกลาง</h2>
+        <p class="sub">ปรับครั้งล่าสุด · ผลรวมการปรับใน 12 เดือน · ทิศทาง · ส่วนต่างจาก Fed · วันที่ที่มีป้าย "ช้า" = แหล่งข้อมูล (BIS) ยังอาจไม่รวมการประชุมล่าสุด</p>
+      </div>
+    </div>
+    <div class="scroll-x"><table class="sum ctable cbtable" id="t-banks"></table></div>
+    <p class="note" id="fed-next"></p>
+  </section>
+
+  <div class="credit-pair cbpair">
+    <section class="card anchor" id="gap">
+      <div class="card-head">
+        <div>
+          <h2>ส่วนต่างจาก Fed (% points)</h2>
+          <p class="sub">ดอกเบี้ยนโยบายลบด้วยเพดานกรอบ Fed funds · ติดลบมาก = ถือเงินสกุลนั้นได้ดอกเบี้ยน้อยกว่าดอลลาร์มาก กดดันค่าเงินได้</p>
+        </div>
+      </div>
+      <div class="cchart abars" id="ch-gap"></div>
+    </section>
+    <section class="card anchor" id="changes">
+      <div class="card-head">
+        <div>
+          <h2>ทุกการปรับในรอบ 12 เดือน</h2>
+          <p class="sub">เรียงจากล่าสุด · วันที่ = วันแรกที่อัตราใหม่มีผล</p>
+        </div>
+      </div>
+      <div class="scroll-x scroll-y"><table class="sum ctable" id="t-changes"></table></div>
+    </section>
+  </div>
+
+  <section class="card anchor" id="history">
+    <div class="card-head">
+      <div>
+        <h2>ดอกเบี้ยนโยบายย้อนหลัง</h2>
+        <p class="sub">ทุกกราฟใช้สเกลเดียวกัน · เส้นน้ำเงิน = ธนาคารนั้น · เส้นประสีเทา = Fed เพื่อเทียบ · รายสัปดาห์ · ชี้ที่กราฟเพื่อดูค่า</p>
+      </div>
+      <div class="seg" id="years" role="group" aria-label="ช่วงเวลา"></div>
+    </div>
+    <div class="multiples" id="multiples"></div>
+  </section>
+
+  <details class="card collapsible anchor" id="method">
+    <summary><h2>วิธีอ่านและที่มาของข้อมูล</h2><span class="toggle-hint"></span></summary>
+    <ul class="val-method">
+      <li><b>ดึงตรงจากต้นทาง:</b> Fed (FRED: เพดานกรอบ Fed funds target), ECB (deposit facility rate), Bank of Canada (target overnight rate) ได้ข้อมูลภายใน 1–2 วัน</li>
+      <li><b>ผ่าน BIS:</b> BoE, BoJ, SNB, RBA และธนาคารกลางเอเชียทั้งหมด BIS รวบรวมจากแต่ละธนาคารและช้าราว 1 สัปดาห์ แถวที่ข้อมูลเก่ากว่า 6 วันมีป้าย "ช้า" (BoE และ RBA ไม่อนุญาตให้ดึงอัตโนมัติจากเว็บของตัวเอง)</li>
+      <li><b>BoJ</b> ใช้อัตราเป้าหมายตามที่ BIS รายงาน จึงอาจต่างจาก call rate จริงเล็กน้อย · <b>Fed</b> ใช้เพดานของกรอบเป้าหมาย</li>
+      <li><b>การปรับ</b> = ระดับเปลี่ยนตั้งแต่ 5 bp ขึ้นไป · <b>ทิศทาง</b> = ทิศของการปรับครั้งล่าสุดในรอบ 12 เดือน (ไม่ได้ปรับ = คงที่)</li>
+      <li><b>ส่วนต่างจาก Fed</b> ไม่ได้ปรับตามเงินเฟ้อหรือความเสี่ยงของประเทศ ใช้ดูภาพรวมของแรงจูงใจในการถือเงินแต่ละสกุลเทียบดอลลาร์</li>
+      <li>วันประชุม Fed ครั้งถัดไปอ่านจากตารางประชุมบนเว็บ Fed · อัปเดตพร้อมรอบข้อมูลตลาด</li>
+    </ul>
+    <p class="muted" id="cb-source"></p>
+  </details>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+<script src="assets/vendor/d3.min.js"></script>
+<script src="assets/common.js?v=20261213g"></script>
+<script src="assets/linechart.js?v=20261213g"></script>
+<script src="assets/cb.js?v=20261213g"></script>
+</body>
+</html>
