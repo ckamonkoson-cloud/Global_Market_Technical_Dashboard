@@ -43,6 +43,12 @@ jobs:
           TZ: Asia/Bangkok
         run: python scripts/build_data.py
 
+      - name: Fetch P/E valuations (valuation page)
+        # Third-party page: if it is down or changes layout, keep the previous valuation.json
+        # and carry on, so market data still updates.
+        continue-on-error: true
+        run: python scripts/build_valuation.py
+
       - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"

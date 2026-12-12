@@ -188,7 +188,7 @@
                 <span><i style="background:var(--ema200)"></i>EMA200</span>
                 <span><i class="dash" style="border-color:var(--support)"></i>แนวรับ (S)</span>
                 <span><i class="dash" style="border-color:var(--resist)"></i>แนวต้าน (R)</span>
-                <span class="muted">ช่องล่าง: RSI(14) เส้น 70 / 30 · เส้นหนา = โซนที่ราคาแตะบ่อย</span>
+                <span class="muted">ช่องล่าง: RSI(14) เส้น 70 / 30 · เส้นหนา = โซนที่ราคาแตะบ่อย · เส้นจุด = แนวที่ผ่อนเกณฑ์</span>
               </div>
               <img class="pg-img" src="${png}" alt="กราฟ ${esc(A.name)}">
             </div>

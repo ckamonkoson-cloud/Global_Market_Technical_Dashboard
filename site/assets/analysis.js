@@ -18,46 +18,93 @@
   }
 
   /**
-   * Support / resistance zones for bars[from..to] (the chart passes ALL bars).
-   * Swing highs and lows are clustered when within tol (= 0.5 * ATR at the last bar).
-   * A zone needs >= minTouches pivots. Each zone is scored by its touches, each touch weighted
-   * 0.5^(age / halfLife) so recent touches count more. The maxPerSide highest-scoring zones on
-   * each side of the last close are kept (no distance limit), then named S1.. / R1.. nearest first.
+   * Support / resistance for bars[from..to] (the chart passes ALL bars): always maxPerSide (2)
+   * levels above and below the last close when the data allows, taken from the strictest rule
+   * that has enough candidates, then relaxing step by step:
+   *   1. "zone"   swing highs/lows (±k bars, k = 10 on full data) clustered within tol = 0.5 × ATR,
+   *               touched >= 2 times; scored by touches, each weighted 0.5^(age / halfLife)
+   *   2. "swing"  a single major swing high/low (±k bars) touched once
+   *   3. "minor"  a single minor swing (±3 bars)
+   *   4. "recent" the highest high / lowest low of the last k bars (too new to be a confirmed swing)
+   *   5. "fib"    Fibonacci extension 1.272 / 1.618 of the swing into the all-time high (or low),
+   *               for a price at new highs (lows) where history has no level above (below)
+   * A new level must be more than tol away from those already picked. Named S1.. / R1.. nearest first.
    */
   function srZones(b, from, to, opts = {}) {
-    const minTouches = opts.minTouches ?? 2, maxPerSide = opts.maxPerSide ?? 3, halfLife = opts.halfLife ?? 252;
-    const n = to - from + 1;
-    const k = swingWindow(n);
+    const maxPerSide = opts.maxPerSide ?? 2, halfLife = opts.halfLife ?? 252;
+    const k = swingWindow(to - from + 1), kMinor = Math.min(3, k);
     const tol = 0.5 * (b.atr[to] || 0) || b.c[to] * 0.005;
-    const piv = [
-      ...swings(b.h, from, to, k, true).map(i => ({ p: b.h[i], i })),
-      ...swings(b.l, from, to, k, false).map(i => ({ p: b.l[i], i })),
-    ].sort((x, y) => x.p - y.p);
-
-    const clusters = [];
-    for (const q of piv) {
-      const c = clusters[clusters.length - 1];
-      if (c && Math.abs(q.p - c.mean) <= tol) {
-        c.pts.push(q);
-        c.mean = c.pts.reduce((s, x) => s + x.p, 0) / c.pts.length;
-      } else clusters.push({ mean: q.p, pts: [q] });
-    }
     const last = b.c[to];
-    const zones = clusters.filter(c => c.pts.length >= minTouches).map(c => ({
-      price: c.mean,
-      lo: Math.min(...c.pts.map(x => x.p)),
-      hi: Math.max(...c.pts.map(x => x.p)),
-      touches: c.pts.length,
-      lastIdx: Math.max(...c.pts.map(x => x.i)),
-      score: c.pts.reduce((sum, x) => sum + Math.pow(0.5, (to - x.i) / halfLife), 0),
-    }));
+    const w = i => Math.pow(0.5, (to - i) / halfLife);
+
+    // clustered swing levels for one swing window
+    function levels(kk) {
+      const piv = [
+        ...swings(b.h, from, to, kk, true).map(i => ({ p: b.h[i], i })),
+        ...swings(b.l, from, to, kk, false).map(i => ({ p: b.l[i], i })),
+      ].sort((x, y) => x.p - y.p);
+      const clusters = [];
+      for (const q of piv) {
+        const c = clusters[clusters.length - 1];
+        if (c && Math.abs(q.p - c.mean) <= tol) {
+          c.pts.push(q);
+          c.mean = c.pts.reduce((sum, x) => sum + x.p, 0) / c.pts.length;
+        } else clusters.push({ mean: q.p, pts: [q] });
+      }
+      return clusters.map(c => ({
+        price: c.mean,
+        lo: Math.min(...c.pts.map(x => x.p)),
+        hi: Math.max(...c.pts.map(x => x.p)),
+        touches: c.pts.length,
+        lastIdx: Math.max(...c.pts.map(x => x.i)),
+        score: c.pts.reduce((sum, x) => sum + w(x.i), 0),
+      }));
+    }
+    const major = levels(k), minor = kMinor < k ? levels(kMinor) : [];
+
+    function recent(side) {   // last k bars are never confirmed swings
+      let i0 = to;
+      for (let i = Math.max(from, to - k + 1); i <= to; i++)
+        if (side === "R" ? b.h[i] > b.h[i0] : b.l[i] < b.l[i0]) i0 = i;
+      const p = side === "R" ? b.h[i0] : b.l[i0];
+      return [{ price: p, lo: p, hi: p, touches: 1, lastIdx: i0, score: w(i0) }];
+    }
+    function fib(side) {      // extension of the leg into the extreme of the data
+      let iX = from;
+      for (let i = from; i <= to; i++) if (side === "R" ? b.h[i] > b.h[iX] : b.l[i] < b.l[iX]) iX = i;
+      const X = side === "R" ? b.h[iX] : b.l[iX];
+      let Y = side === "R" ? Infinity : -Infinity;
+      for (let i = Math.max(from, iX - 252); i <= iX; i++) Y = side === "R" ? Math.min(Y, b.l[i]) : Math.max(Y, b.h[i]);
+      const R = Math.abs(X - Y);
+      return [1.272, 1.618].map(f => {
+        const p = side === "R" ? Y + f * R : Y - f * R;
+        return { price: p, lo: p, hi: p, touches: 0, lastIdx: iX, score: 0, fib: f };
+      }).filter(x => x.price > 0);
+    }
+
     const pick = side => {
-      let z = zones.filter(side === "S" ? x => x.price < last : x => x.price >= last);
-      if (z.length > maxPerSide) z = z.sort((a, b2) => b2.score - a.score || b2.lastIdx - a.lastIdx).slice(0, maxPerSide);
-      return z.sort((a, b2) => Math.abs(a.price - last) - Math.abs(b2.price - last))
+      const onSide = x => side === "S" ? x.price < last : x.price >= last;
+      const tiers = [
+        ["zone", major.filter(x => x.touches >= 2)],
+        ["swing", major],
+        ["minor", minor],
+        ["recent", recent(side)],
+        ["fib", fib(side)],
+      ];
+      const out = [];
+      for (const [kind, cands] of tiers) {
+        const ok = cands.filter(onSide).sort((a, b2) => b2.score - a.score || b2.lastIdx - a.lastIdx);
+        for (const x of ok) {
+          if (out.length >= maxPerSide) break;
+          if (out.some(y => Math.abs(y.price - x.price) <= tol)) continue;
+          out.push({ ...x, kind });
+        }
+        if (out.length >= maxPerSide) break;
+      }
+      return out.sort((a, b2) => Math.abs(a.price - last) - Math.abs(b2.price - last))
         .map((x, i) => ({ ...x, side, name: side + (i + 1) }));
     };
-    return { support: pick("S"), resistance: pick("R"), window: k, tol, from, halfLife };
+    return { support: pick("S"), resistance: pick("R"), window: k, minorWindow: kMinor, tol, from, halfLife };
   }
 
   /**

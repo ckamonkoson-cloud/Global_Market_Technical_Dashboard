@@ -132,13 +132,15 @@
       // levels come from ALL loaded bars, whatever range is on screen
       const z = srAll;
       const zones = show.sr ? [...z.support, ...z.resistance] : [];
-      const maxS = Math.max(...zones.map(x => x.score), 0);
+      const maxS = Math.max(...zones.filter(x => x.kind === "zone").map(x => x.score), 0);
       for (const zone of zones) {
-        const w = zone.score >= maxS ? 3 : zone.touches >= 3 ? 2 : 1;
+        // relaxed levels (single swing, recent extreme, Fibonacci projection) are thin dotted lines
+        const strict = zone.kind === "zone";
+        const w = !strict ? 1 : zone.score >= maxS ? 3 : zone.touches >= 3 ? 2 : 1;
         // the price tag stays on the right axis; the name tag is drawn on the left (LeftLabels)
         priceLines.push(candles.createPriceLine({
           price: zone.price, color: C(zone.side === "S" ? "--support" : "--resist"),
-          lineWidth: w, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: true, title: "",
+          lineWidth: w, lineStyle: strict ? LW.LineStyle.Dashed : LW.LineStyle.Dotted, axisLabelVisible: true, title: "",
         }));
       }
       labels.set(zones.map(zone => ({
@@ -153,6 +155,13 @@
 
     return { chart, b, dp, apply, remove: () => chart.remove() };
   }
+
+  // How each level was found (see TA.srZones), for the info box.
+  const KIND_TH = x => x.kind === "zone" ? `แตะ ${x.touches} ครั้ง`
+    : x.kind === "swing" ? "swing แตะครั้งเดียว"
+    : x.kind === "minor" ? "swing ย่อย"
+    : x.kind === "recent" ? (x.side === "R" ? "high ล่าสุด" : "low ล่าสุด")
+    : `Fibonacci ${x.fib}`;
 
   // Text for the info box and the narrative, from the result of apply().
   function describe(A, dp, { z, from, to, rangeKey }) {
@@ -182,7 +191,7 @@
     txt += ` แนวสำคัญจากข้อมูลทั้งหมด ${res} ${sup}`;
 
     const lvl = arr => arr.length
-      ? arr.map(x => `<span class="lv">${x.name} ${fmtNum(x.price, dp)} <span class="tc">(แตะ ${x.touches} ครั้ง)</span></span>`).join("")
+      ? arr.map(x => `<span class="lv">${x.name} ${fmtNum(x.price, dp)} <span class="tc">(${KIND_TH(x)})</span></span>`).join("")
       : `<span class="muted">ไม่พบโซนในฝั่งนี้</span>`;
     const divTxt = recent ? (recent.type === "bullish" ? "Bullish divergence" : "Bearish divergence") : "";
     const rsiHTML = `${rs} (${r.toFixed(1)})` + (recent
@@ -192,7 +201,7 @@
       trendHTML: trendChip(A.trend), last: fmtNum(last, dp),
       supHTML: lvl(z.support), resHTML: lvl(z.resistance), rsiHTML,
       narr: txt,
-      note: `แนวรับ/แนวต้านคำนวณจาก swing high/low ของข้อมูลทั้งหมด (ตั้งแต่ ${thDate(b.t[z.from])}, หน้าต่าง ±${z.window} แท่ง) รวมจุดที่ห่างกันไม่เกิน ${fmtNum(z.tol, dp)} (0.5×ATR) แตะอย่างน้อย 2 ครั้ง แล้วเลือกฝั่งละ 3 โซนที่คะแนนสูงสุด (นับจำนวนครั้งที่แตะ โดยการแตะเมื่อ 1 ปีก่อนมีน้ำหนักครึ่งหนึ่งของการแตะล่าสุด) ไม่ขึ้นกับช่วงเวลาที่เลือกดู`,
+      note: `แนวรับ/แนวต้านฝั่งละ 2 เส้น จาก swing high/low ของข้อมูลทั้งหมด (ตั้งแต่ ${thDate(b.t[z.from])}) ไม่ขึ้นกับช่วงที่เลือกดู · เกณฑ์หลัก: จุดกลับตัว ±${z.window} แท่ง ที่ราคาแตะซ้ำอย่างน้อย 2 ครั้งในระยะ ${fmtNum(z.tol, dp)} (0.5×ATR) เลือกโซนที่คะแนนสูงสุด (การแตะเมื่อ 1 ปีก่อนนับครึ่งครั้ง) · ถ้าฝั่งไหนไม่ถึง 2 เส้น จะผ่อนเกณฑ์ทีละขั้น (เส้นจุด): swing ใหญ่ที่แตะครั้งเดียว → swing ย่อย ±${z.minorWindow} แท่ง → high/low ล่าสุด → Fibonacci extension 1.272/1.618 เมื่อราคาทำจุดสูงสุด/ต่ำสุดใหม่`,
     };
   }
 

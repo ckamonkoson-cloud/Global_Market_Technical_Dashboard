@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Global Valuation Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css?v=20261213a">
+</head>
+<body class="val-page">
+<header class="masthead">
+  <div class="mast-inner">
+    <div class="brand">
+      <span class="eyebrow">Global Markets · Valuation</span>
+      <h1>Global Valuation Monitor</h1>
+    </div>
+    <div class="mast-meta">
+      <div><span class="live-dot"></span><span id="asof">กำลังโหลดข้อมูล…</span></div>
+      <div>P/E ของดัชนีหลักและตลาดหุ้น 41 ประเทศ เทียบค่าเฉลี่ยในอดีตของตัวเอง</div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="ไปยังส่วนต่างๆ">
+  <div class="secnav-inner">
+    <a href="index.html">← Technical Dashboard</a>
+    <a href="valuation.html" class="on">ดัชนีหลัก</a>
+    <a href="sectors.html">S&amp;P 500 Sectors</a>
+    <a href="#map">แผนที่</a>
+    <a href="#scatter">Valuation × Trend</a>
+    <a href="#table">ตาราง</a>
+    <a href="#method">วิธีคิด</a>
+  </div>
+</nav>
+<div class="wrap">
+  <div class="val-bar">
+    <div class="val-period">
+      <span>เทียบค่าเฉลี่ยย้อนหลัง</span>
+      <div class="seg" id="period" role="group" aria-label="ช่วงค่าเฉลี่ยที่ใช้เทียบ"></div>
+    </div>
+    <div class="val-legend" id="val-legend" aria-label="ระดับความถูกแพง"></div>
+  </div>
+
+  <section class="card anchor" id="map">
+    <div class="card-head">
+      <div>
+        <h2>Valuation Map</h2>
+        <p class="sub" id="map-sub">สีประเทศตามระยะห่างของ P/E จากค่าเฉลี่ย · ชี้ที่ประเทศเพื่อดูรายละเอียด</p>
+      </div>
+    </div>
+    <div class="val-map-grid">
+      <div class="scroll-x"><div id="vmap" class="worldmap valmap"></div></div>
+      <aside class="val-regions">
+        <h3>ดัชนีภูมิภาค / ทั้งโลก / ตลาดเล็ก</h3>
+        <div id="vregions"></div>
+        <h3>สหรัฐฯ (สีบนแผนที่ใช้ S&amp;P 500)</h3>
+        <div id="vus"></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="card anchor" id="scatter">
+    <div class="card-head">
+      <div>
+        <h2>Valuation × Trend</h2>
+        <p class="sub">แกนตั้ง: P/E ห่างจากค่าเฉลี่ยกี่ σ (สูง = แพง) · แกนนอน: ราคา ETF เทียบเส้น SMA200 (ขวา = แนวโน้มขาขึ้น) · ขนาดวงกลมตาม P/E</p>
+      </div>
+      <div class="seg" id="group" role="group" aria-label="เลือกกลุ่มที่แสดงในกราฟและตาราง"></div>
+    </div>
+    <div class="scroll-x"><div id="vscatter" class="vscatter"></div></div>
+  </section>
+
+  <section class="card anchor" id="table">
+    <div class="card-head">
+      <div>
+        <h2>ตาราง P/E ดัชนีหลักและรายประเทศ</h2>
+        <p class="sub">เรียงจากแพงสุดไปถูกสุดตามช่วงที่เลือก · คอลัมน์ที่เลือกมีพื้นเน้น · แสดงตามกลุ่มที่เลือกในกราฟด้านบน</p>
+      </div>
+    </div>
+    <div class="scroll-x"><table class="sum vtable" id="vtable"></table></div>
+  </section>
+
+  <details class="card collapsible anchor" id="method">
+    <summary><h2>วิธีคิดและที่มาของข้อมูล</h2><span class="toggle-hint"></span></summary>
+    <ul class="val-method">
+      <li><b>P/E ของแต่ละดัชนี/ประเทศ</b> คิดจาก ETF ตัวแทน เช่น S&amp;P 500 ใช้ SPY, Nasdaq 100 ใช้ QQQ, ญี่ปุ่นใช้ EWJ, ไทยใช้ THD (ชื่อ ETF อยู่ในตาราง) · ประเทศที่อยู่ทั้งสองหน้าของต้นทางแสดงครั้งเดียว</li>
+      <li><b>ประวัติไม่ถึง</b> (n/a): บาง ETF เช่น เวียดนาม (VNM), กาตาร์ (QAT) มีข้อมูลไม่ถึง 20 ปี จึงไม่มีค่าเทียบ 20 ปี</li>
+      <li><b>ค่าเฉลี่ย (μ) และส่วนเบี่ยงเบนมาตรฐาน (σ)</b> คิดจาก P/E ย้อนหลัง 5, 10 หรือ 20 ปี โดยตัดค่าสุดโต่งออกบนล่างฝั่งละ 10%</li>
+      <li><b>ระดับ:</b> Cheap ≤ −2σ · Undervalued −2σ ถึง −1σ · Fair −1σ ถึง +1σ · Overvalued +1σ ถึง +2σ · Expensive ≥ +2σ</li>
+      <li><b>Trend:</b> ราคา ETF สูงหรือต่ำกว่าเส้นค่าเฉลี่ย 200 วัน (SMA200) กี่ % · เป็นตัวชี้แนวโน้มของต้นทาง ไม่ใช่ EMA ของหน้า Technical</li>
+      <li><b>P/E ต่ำผิดปกติ</b> (ต่ำกว่า 5) มักเกิดจากกำไรของบางบริษัทในกองที่ผิดปกติชั่วคราว ควรตีความด้วยความระวัง</li>
+      <li>อัปเดตวันละครั้งพร้อมรอบข้อมูลตลาด · ต้นทางคำนวณหลังตลาดสหรัฐฯ ปิด</li>
+    </ul>
+    <p class="muted" id="val-source"></p>
+  </details>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+<script src="assets/vendor/d3.min.js"></script>
+<script src="assets/vendor/topojson-client.min.js"></script>
+<script src="assets/common.js?v=20261213a"></script>
+<script src="assets/valuation.js?v=20261213a"></script>
+</body>
+</html>
