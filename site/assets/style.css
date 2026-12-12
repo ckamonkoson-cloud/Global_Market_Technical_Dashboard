@@ -42,46 +42,46 @@
 }
 @media screen {
   :root:not([data-theme="light"]) {
-    --bg: #07111f;
-    --surface: #0d1a2d;
-    --surface-2: #14233a;
-    --border: #21324c;
-    --text: #e3e3e5;
-    --text-2: #c8c8cd;
-    --text-3: #8e8e95;
-    --accent: #5b9bff;
-    --up: #2fd3a8;
-    --down: #ff6b7d;
-    --up-fill: #2fd3a8;
-    --down-fill: #ff6b7d;
+    --bg: #1d4a86;
+    --surface: #265590;
+    --surface-2: #2e62a2;
+    --border: #4573b0;
+    --text: #f1f5fb;
+    --text-2: #d0ddef;
+    --text-3: #b4c8e6;
+    --accent: #8cc0ff;
+    --up: #5ef0c4;
+    --down: #ff8fa0;
+    --up-fill: #5ef0c4;
+    --down-fill: #ff8fa0;
     --neutral: #a0a0a6;
     --warn: #e3a948;
-    --grid: #17263c;
+    --grid: #3a68a4;
     --q-leading: rgba(97, 208, 156, .10);
     --q-weakening: rgba(227, 169, 72, .10);
     --q-lagging: rgba(255, 92, 128, .10);
     --q-improving: rgba(125, 176, 255, .10);
-    --candle-up: #2fd3a8;
-    --candle-down: #ff6b7d;
-    --ema50: #7db0ff;
+    --candle-up: #5ef0c4;
+    --candle-down: #ff8fa0;
+    --ema50: #d2e6ff;
     --ema200: #b08ae6;
     --rsi: #c9deff;
-    --support: #2fd3a8;
-    --resist: #ff6b7d;
-    --div-bull: #2fd3a8;
-    --div-bear: #ff6b7d;
+    --support: #5ef0c4;
+    --resist: #ff8fa0;
+    --div-bull: #5ef0c4;
+    --div-bear: #ff8fa0;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #07111f; --surface: #0d1a2d; --surface-2: #14233a; --border: #21324c;
-  --text: #e3e3e5; --text-2: #c8c8cd; --text-3: #8e8e95; --accent: #5b9bff;
-  --up: #2fd3a8; --down: #ff6b7d; --up-fill: #2fd3a8; --down-fill: #ff6b7d; --neutral: #a0a0a6; --warn: #e3a948; --grid: #17263c;
+  --bg: #1d4a86; --surface: #265590; --surface-2: #2e62a2; --border: #4573b0;
+  --text: #f1f5fb; --text-2: #d0ddef; --text-3: #b4c8e6; --accent: #8cc0ff;
+  --up: #5ef0c4; --down: #ff8fa0; --up-fill: #5ef0c4; --down-fill: #ff8fa0; --neutral: #a0a0a6; --warn: #e3a948; --grid: #3a68a4;
   --q-leading: rgba(97,208,156,.10); --q-weakening: rgba(227,169,72,.10);
   --q-lagging: rgba(255,92,128,.10); --q-improving: rgba(125,176,255,.10);
-  --candle-up: #2fd3a8; --candle-down: #ff6b7d;
-  --ema50: #7db0ff; --ema200: #b08ae6; --rsi: #c9deff;
-  --support: #2fd3a8; --resist: #ff6b7d; --div-bull: #2fd3a8; --div-bear: #ff6b7d;
+  --candle-up: #5ef0c4; --candle-down: #ff8fa0;
+  --ema50: #d2e6ff; --ema200: #b08ae6; --rsi: #c9deff;
+  --support: #5ef0c4; --resist: #ff8fa0; --div-bull: #5ef0c4; --div-bear: #ff8fa0;
   color-scheme: dark;
 }
 
@@ -102,12 +102,12 @@ a:hover { text-decoration: underline; }
 .masthead { position: relative; color: #f4f6fa; background:
   radial-gradient(900px 340px at 88% -30%, rgba(47,123,255,.28), transparent 60%),
   radial-gradient(700px 300px at -5% 130%, rgba(24,194,156,.14), transparent 60%),
-  linear-gradient(180deg, #0a1628 0%, #07111f 100%); }
+  linear-gradient(135deg, #2f6cc0 0%, #2559a3 45%, #1e4b8c 100%); }
 .masthead::before { content: ""; position: absolute; inset: 0; pointer-events: none;
   background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
   background-size: 48px 48px; }
 .masthead > * { position: relative; }
-.brand .eyebrow { color: #5b9bff; opacity: 1 !important; }
+.brand .eyebrow { color: #a9d0ff; opacity: 1 !important; }
 .mast-inner {
   max-width: 1320px; margin: 0 auto; padding: 26px 16px 20px;
   display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: flex-end; justify-content: space-between;
@@ -124,7 +124,7 @@ a:hover { text-decoration: underline; }
 }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(224,168,60,.55); } 70%,100% { box-shadow: 0 0 0 7px rgba(224,168,60,0); } }
 
-.ticker-shell { background: #050c18; border-top: 1px solid rgba(255,255,255,.08); border-bottom: 1px solid rgba(0,0,0,.3); overflow: hidden; margin-bottom: 20px; }
+.ticker-shell { background: rgba(20,56,110,.55); border-top: 1px solid rgba(255,255,255,.08); border-bottom: 1px solid rgba(0,0,0,.3); overflow: hidden; margin-bottom: 20px; }
 .ticker-track { display: flex; width: max-content; animation: ticker-scroll 70s linear infinite; }
 .ticker-shell:hover .ticker-track { animation-play-state: paused; }
 .ticker-track .dup { display: contents; }
@@ -909,7 +909,7 @@ footer.foot { color: var(--text-3); font-size: 12px; margin-top: 8px; }
 @media (max-width: 1100px) { .fundpair, .bal-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Site bar (links between topics; injected by common.js) ---------- */
-.sitebar { background: #050c18; border-bottom: 1px solid rgba(255,255,255,.06); color: #c9d6ea; font-size: 13px; }
+.sitebar { background: #1a4480; border-bottom: 1px solid rgba(255,255,255,.08); color: #c9d6ea; font-size: 13px; }
 .sitebar-inner { max-width: 1320px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 20px; min-height: 40px; flex-wrap: wrap; }
 .sitebar a { color: inherit; text-decoration: none; }
 .sb-home { font-weight: 700; color: #fff !important; display: flex; align-items: center; gap: 8px; letter-spacing: .2px; }
@@ -919,3 +919,20 @@ footer.foot { color: var(--text-3); font-size: 12px; margin-top: 8px; }
 .sb-links a:hover { color: #fff; }
 .sb-links a[aria-current="page"] { color: #fff; font-weight: 700; border-bottom-color: #2f7bff; }
 @media print { .sitebar { display: none; } }
+
+/* ---------- Luxe blue theme (screen): page gradient and glassy cards ---------- */
+@media screen {
+  :root:not([data-theme="light"]) body:not(.pack) {
+    background:
+      radial-gradient(1200px 700px at 85% -5%, rgba(140,192,255,.30), transparent 60%),
+      radial-gradient(900px 600px at -10% 40%, rgba(47,211,200,.08), transparent 60%),
+      linear-gradient(165deg, #2a62ad 0%, #22549a 40%, #1c4886 100%) fixed;
+  }
+  :root:not([data-theme="light"]) .card {
+    background: linear-gradient(180deg, rgba(58,112,186,.70) 0%, rgba(40,90,160,.70) 100%);
+    border-color: rgba(170,205,255,.28);
+    box-shadow: 0 10px 30px rgba(4,16,40,.25), inset 0 1px 0 rgba(255,255,255,.06);
+    backdrop-filter: blur(6px);
+  }
+  :root:not([data-theme="light"]) .secnav { background: rgba(30,72,134,.85); backdrop-filter: blur(8px); }
+}
