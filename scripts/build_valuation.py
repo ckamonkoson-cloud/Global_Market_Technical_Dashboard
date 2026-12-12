@@ -9,6 +9,8 @@ to fail, so market data still updates).
 """
 import html
 import json
+import os
+import random
 import re
 import sys
 import time
@@ -31,11 +33,22 @@ SOURCES = {
 }
 PERIODS = ("5", "10", "20")
 MIN_ROWS = {"major": 10, "country": 20, "sector": 8}
-# Be a light visitor: the source updates once a day, so skip a set fetched in the last
-# MIN_AGE_HOURS (the workflow runs several times a day), and pause between pages.
+# Be a light, ordinary visitor: the source updates once a day, so skip a set fetched in the last
+# MIN_AGE_HOURS (the workflow runs several times a day). When something is due: wait a random
+# 0..START_JITTER s, open the home page first, then the other pages in random order with a random
+# pause between pages. VALUATION_NO_JITTER=1 skips the waits (local testing).
 MIN_AGE_HOURS = 12
-PAUSE_SECONDS = 5
-HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; dashboard-data/1.0)"}
+START_JITTER = 600
+PAUSE = (4, 15)
+HOME = "https://worldperatio.com/"
+# Ordinary browser headers (the site's robots.txt allows all). If the site ever blocks us,
+# stop and ask; never work around a block.
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+                  "Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
 
 
 def text(s):
@@ -88,21 +101,25 @@ def fetch_rows(url, group):
     return ok
 
 
-def build(name):
-    fname, pages = SOURCES[name]
+def is_due(name):
     try:
-        prev = json.loads((DATA / fname).read_text(encoding="utf-8"))
+        prev = json.loads((DATA / SOURCES[name][0]).read_text(encoding="utf-8"))
         age = datetime.now(timezone.utc) - datetime.fromisoformat(prev["fetchedAt"])
-        if age.total_seconds() < MIN_AGE_HOURS * 3600:
-            print(f"{fname}: fetched {age.total_seconds() / 3600:.1f} h ago, skipped")
-            return
     except (OSError, ValueError, KeyError):
-        pass
+        return True
+    if age.total_seconds() < MIN_AGE_HOURS * 3600:
+        print(f"{SOURCES[name][0]}: fetched {age.total_seconds() / 3600:.1f} h ago, skipped")
+        return False
+    return True
+
+
+def write_set(name, fetched):
+    """Merge the pages of one set in their listed order (earlier pages keep their names)."""
+    fname, pages = SOURCES[name]
     rows, by_code = [], {}
-    for n, (url, group, _) in enumerate(pages):   # any page failing fails the whole set (its previous file is kept)
-        if n:
-            time.sleep(PAUSE_SECONDS)
-        for x in fetch_rows(url, group):
+    for url, group, _ in pages:
+        for x in fetched[url]:
+            x = dict(x)
             if x["code"] in by_code:
                 by_code[x["code"]]["groups"].append(group)
                 continue
@@ -122,15 +139,33 @@ def build(name):
 
 
 def main():
-    failed = []
-    for n, name in enumerate(SOURCES):   # each set on its own: one failing keeps its previous file, the other still updates
-        if n:
-            time.sleep(PAUSE_SECONDS)
+    jitter = not os.environ.get("VALUATION_NO_JITTER")
+    due = [n for n in SOURCES if is_due(n)]
+    if not due:
+        return 0
+    plan = [(url, group) for n in due for url, group, _ in SOURCES[n][1]]
+    first = [p for p in plan if p[0] == HOME]          # a visitor arrives at the home page
+    rest = [p for p in plan if p[0] != HOME]
+    random.shuffle(rest)
+    if jitter:
+        wait = random.uniform(0, START_JITTER)
+        print(f"waiting {wait:.0f} s before fetching")
+        time.sleep(wait)
+    fetched, errors = {}, {}
+    for n, (url, group) in enumerate(first + rest):
+        if n and jitter:
+            time.sleep(random.uniform(*PAUSE))
         try:
-            build(name)
+            fetched[url] = fetch_rows(url, group)
         except Exception as e:
-            print(f"{name}: update failed: {e}", file=sys.stderr)
+            errors[url] = e
+            print(f"{url}: {e}", file=sys.stderr)
+    failed = []
+    for name in due:   # a set with any page missing keeps its previous file; the others still update
+        if any(url in errors for url, _, _ in SOURCES[name][1]):
             failed.append(name)
+            continue
+        write_set(name, fetched)
     return 1 if failed else 0
 
 

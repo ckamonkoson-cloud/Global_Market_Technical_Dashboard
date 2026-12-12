@@ -43,12 +43,6 @@ jobs:
           TZ: Asia/Bangkok
         run: python scripts/build_data.py
 
-      - name: Fetch P/E valuations (valuation page)
-        # Third-party page: if it is down or changes layout, keep the previous valuation.json
-        # and carry on, so market data still updates.
-        continue-on-error: true
-        run: python scripts/build_valuation.py
-
       - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
@@ -58,6 +52,7 @@ jobs:
             echo "No data changes."
           else
             git commit -m "Update market data $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git pull --rebase origin main   # the valuation job may have pushed meanwhile
             git push
           fi
 
@@ -66,6 +61,38 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+
+  # P/E pages (worldperatio.com). A separate job: its random start delay never holds up market
+  # data or the deploy. A fresh valuation file reaches the site with the next deploy.
+  valuation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: pip install requests==2.34.2
+
+      - name: Fetch P/E valuations
+        # Third-party page: if it is down or changes layout, keep the previous file.
+        continue-on-error: true
+        run: python scripts/build_valuation.py
+
+      - name: Commit updated valuations
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data/valuation.json site/data/valuation_sectors.json
+          if git diff --cached --quiet; then
+            echo "No valuation changes."
+          else
+            git commit -m "Update valuation data $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git pull --rebase origin main   # the build job may have pushed meanwhile
+            git push
+          fi
 
   deploy:
     needs: build
