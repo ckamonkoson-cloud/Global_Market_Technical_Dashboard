@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>US Funding Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css?v=20261213h">
+</head>
+<body class="val-page credit-page fund-page">
+<header class="masthead">
+  <div class="mast-inner">
+    <div class="brand">
+      <span class="eyebrow">US Markets · Funding</span>
+      <h1>US Funding Monitor</h1>
+    </div>
+    <div class="mast-meta">
+      <div><span class="live-dot"></span><span id="asof">กำลังโหลดข้อมูล…</span></div>
+      <div>ตลาดเงินข้ามคืนสหรัฐฯ: ดอกเบี้ย repo และ fed funds, facility ของ Fed, เงินสำรองและสภาพคล่อง</div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="ไปยังส่วนต่างๆ">
+  <div class="secnav-inner">
+    <a href="index.html">← Technical Dashboard</a>
+    <a href="#today">ภาพรวม</a>
+    <a href="#ladder">ขั้นดอกเบี้ย</a>
+    <a href="#ref">อัตราอ้างอิง</a>
+    <a href="#stress">ความตึงตัว</a>
+    <a href="#facilities">Facility ของ Fed</a>
+    <a href="#balances">สภาพคล่อง</a>
+    <a href="#cp">Commercial paper</a>
+    <a href="#method">วิธีอ่าน</a>
+  </div>
+</nav>
+<div class="wrap">
+  <section class="card anchor" id="today">
+    <div class="card-head">
+      <div><h2>ภาพรวม</h2></div>
+      <p class="sub" id="today-src"></p>
+    </div>
+    <div class="ctiles" id="tiles"></div>
+    <p class="credit-lead" id="lead"></p>
+  </section>
+
+  <div class="credit-pair fundpair">
+    <section class="card anchor" id="ladder">
+      <div class="card-head">
+        <div>
+          <h2>ขั้นดอกเบี้ยข้ามคืน</h2>
+          <p class="sub">เรียงจากสูงไปต่ำ · ตัวหนาสีเข้ม = อัตราที่ Fed กำหนด, ที่เหลือ = อัตราตลาด · "เหนือพื้น" เทียบอัตรา ON RRP</p>
+        </div>
+      </div>
+      <div class="scroll-x"><table class="sum ctable ladder" id="t-ladder"></table></div>
+    </section>
+    <section class="card anchor" id="rates">
+      <div class="card-head">
+        <div>
+          <h2>SOFR และ EFFR ในกรอบ Fed funds</h2>
+          <p class="sub">เส้นประ = เพดานและพื้นของกรอบ · ชี้ที่กราฟเพื่อดูค่ารายวัน</p>
+        </div>
+        <div class="seg" id="rate-win" role="group" aria-label="ช่วงเวลา"></div>
+      </div>
+      <div class="cchart" id="ch-rates"></div>
+    </section>
+  </div>
+
+  <section class="card anchor" id="ref">
+    <div class="card-head">
+      <div>
+        <h2>อัตราอ้างอิงของ NY Fed</h2>
+        <p class="sub">การเปลี่ยนแปลงหน่วย bp · แถบ = ช่วงอัตราของรายการซื้อขายทั้งวัน (1st–99th percentile) จุด = อัตราที่ประกาศ · แถบยาว = ราคาในตลาดกระจายมาก</p>
+      </div>
+    </div>
+    <div class="scroll-x"><table class="sum ctable" id="t-ref"></table></div>
+    <p class="muted note" id="sofr-avg"></p>
+  </section>
+
+  <section class="card anchor" id="stress">
+    <div class="card-head">
+      <div>
+        <h2>มาตรวัดความตึงตัว: SOFR − IORB (bp)</h2>
+        <p class="sub">ธนาคารได้ดอกเบี้ย IORB จากเงินที่ฝากไว้กับ Fed ถ้า SOFR (ต้นทุนกู้ผ่าน repo) ขึ้นเหนือ IORB แปลว่าเงินสดในระบบเริ่มขาด ธนาคารไม่ยอมปล่อยกู้ที่อัตราต่ำ · เหนือ 0 ต่อเนื่อง = ตึง (เทียบเหตุการณ์ ก.ย. 2019)<br>
+          <span class="mk q"></span> สิ้นไตรมาส <span class="mk m"></span> สิ้นเดือน: SOFR มักกระโดดชั่วคราวในวันเหล่านี้ เพราะธนาคารลดงบดุลเพื่อปิดบัญชี ไม่ใช่สัญญาณวิกฤต</p>
+      </div>
+      <div class="seg" id="stress-win" role="group" aria-label="ช่วงเวลา"></div>
+    </div>
+    <div class="stress-stats" id="stress-stats"></div>
+    <div class="cchart" id="ch-stress"></div>
+  </section>
+
+  <div class="credit-pair">
+    <section class="card anchor" id="facilities">
+      <div class="card-head">
+        <div>
+          <h2>การใช้ facility ของ Fed ($bn)</h2>
+          <p class="sub">ON RRP: กองทุนตลาดเงินฝากเงินกับ Fed เมื่อ repo เอกชนให้ดอกเบี้ยต่ำกว่า ยอดสูง = เงินล้นระบบ · Standing repo: ธนาคารกู้จาก Fed เมื่อ repo เอกชนแพงกว่า ยอดพุ่ง = เงินตึง · 2 ปี</p>
+        </div>
+      </div>
+      <div class="cchart" id="ch-fac"></div>
+      <p class="muted note" id="fac-now"></p>
+    </section>
+    <section class="card anchor" id="cp">
+      <div class="card-head">
+        <div>
+          <h2>Commercial paper</h2>
+          <p class="sub">ดอกเบี้ยตั๋วเงินระยะสั้นของบริษัท (discount basis) · บรรทัดล่าง = เปลี่ยนแปลงใน 1 เดือน (bp) · ช่องที่ไม่มีการซื้อขายวันล่าสุดแสดงวันที่ของข้อมูลกำกับ</p>
+        </div>
+      </div>
+      <div class="scroll-x"><table class="sum ctable" id="t-cp"></table></div>
+    </section>
+  </div>
+
+  <section class="card anchor" id="balances">
+    <div class="card-head">
+      <div>
+        <h2>เงินสำรอง, TGA และ net liquidity</h2>
+        <p class="sub">จากงบดุล Fed (H.4.1) ประกาศทุกวันพฤหัส · Net liquidity = สินทรัพย์รวมของ Fed − เงินในบัญชีกระทรวงการคลัง (TGA) − ON RRP เป็นตัวชี้ว่าเงินที่ Fed อัดฉีดเหลือหมุนในระบบเท่าไร นักวิเคราะห์มักใช้เทียบกับตลาดหุ้น · <span id="bal-date"></span></p>
+      </div>
+    </div>
+    <div class="bal-grid">
+      <div class="scroll-x"><table class="sum ctable" id="t-bal"></table></div>
+      <div><h3 class="mini-h">เงินสำรองธนาคาร vs TGA ($tn) · 5 ปี</h3><div class="cchart" id="ch-res"></div></div>
+      <div><h3 class="mini-h">Net liquidity ($tn) · 5 ปี</h3><div class="cchart" id="ch-net"></div></div>
+    </div>
+  </section>
+
+  <details class="card collapsible anchor" id="method">
+    <summary><h2>วิธีอ่านและที่มาของข้อมูล</h2><span class="toggle-hint"></span></summary>
+    <ul class="val-method">
+      <li><b>ระบบ "ทางเดิน" ของ Fed:</b> อัตรา ON RRP เป็นพื้น (ไม่มีใครให้กู้ถูกกว่าที่ Fed รับฝาก) standing repo เป็นเพดาน (ไม่มีใครกู้แพงกว่าที่ Fed ให้กู้) อัตราตลาดควรอยู่ระหว่างนี้ ถ้าขยับไปใกล้เพดาน = เงินตึง</li>
+      <li><b>SOFR</b> = ต้นทุนกู้ข้ามคืนโดยมีพันธบัตรรัฐบาลค้ำ (repo) · <b>EFFR</b> = ดอกเบี้ยที่ธนาคารกู้ยืมกันเองโดยไม่มีหลักประกัน · NY Fed ประกาศราว 8 โมงเช้าเวลานิวยอร์กของวันทำการถัดไป</li>
+      <li><b>SOFR − IORB:</b> ใช้ IORB (ก่อน ก.ค. 2021 คือ IOER) เป็นเส้นฐาน · ค่าบวกในวันสิ้นเดือน/ไตรมาสเป็นเรื่องปกติ ให้ดูว่าบวกต่อเนื่องในวันธรรมดาหรือไม่</li>
+      <li><b>Net liquidity</b> เป็นตัวชี้แบบหยาบ ใช้ยอดวันพุธของ WALCL และ TGA ลบยอด ON RRP ของวันเดียวกัน (หรือวันทำการก่อนหน้า)</li>
+      <li>ข้อมูลรายวันจาก NY Fed Markets API และ FRED อัปเดตพร้อมรอบข้อมูลตลาด · ไม่ต้องใช้ key</li>
+    </ul>
+    <p class="muted" id="fund-source"></p>
+  </details>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+<script src="assets/vendor/d3.min.js"></script>
+<script src="assets/common.js?v=20261213h"></script>
+<script src="assets/linechart.js?v=20261213h"></script>
+<script src="assets/funding.js?v=20261213h"></script>
+</body>
+</html>

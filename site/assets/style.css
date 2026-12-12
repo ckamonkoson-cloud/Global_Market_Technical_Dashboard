@@ -874,3 +874,28 @@ footer.foot { color: var(--text-3); font-size: 12px; margin-top: 8px; }
 .cchart circle.ref { fill: var(--c-ago); }
 #tip .key.ref { background: var(--c-ago); }
 @media (max-width: 1100px) { .ctiles.cb7 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cbpair { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Funding page (funding.html) ---------- */
+.fundpair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+.clegend .key.ref { background: none; border-top: 2px dashed var(--c-ago); height: 0; }
+.ladder tr.mkt td { color: var(--text-2); }
+.ladder tr.mkt td.nm b { font-weight: 500; }
+.ladder tr.adm td { background: var(--surface-2, #f4f6fa); }
+.prange { position: relative; display: inline-block; width: 160px; height: 10px; vertical-align: middle; background: var(--border); border-radius: 5px; }
+.prange .pr { position: absolute; top: 2px; height: 6px; border-radius: 3px; background: var(--c1); opacity: .35; }
+.prange .pd { position: absolute; top: -1px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--c1); box-shadow: 0 0 0 2px var(--surface, #fff); }
+.pr-t { font-size: 11.5px; margin-left: 8px; font-variant-numeric: tabular-nums; }
+.cchart circle.mark { fill: var(--c2); stroke: var(--surface, #fff); stroke-width: 1; }
+.cchart circle.mark.m { fill: var(--c-ago); }
+.mk { display: inline-block; border-radius: 50%; vertical-align: 0; margin-left: 4px; }
+.mk.q { width: 8px; height: 8px; background: var(--c2); }
+.mk.m { width: 6px; height: 6px; background: var(--c-ago); }
+.stress-stats { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 2px 0 6px; }
+.stress-stats div { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; }
+.stress-stats b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.bal-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 24px; align-items: start; }
+.bal-grid > .scroll-x { grid-column: 1 / -1; }
+.mini-h { font-size: 12.5px; margin: 0 0 2px; }
+#t-bal tr.tot td { border-top: 2px solid var(--border); }
+.cpd { font-size: 11.5px; display: block; font-weight: 400; color: var(--text-3); }
+@media (max-width: 1100px) { .fundpair, .bal-grid { grid-template-columns: minmax(0, 1fr); } }

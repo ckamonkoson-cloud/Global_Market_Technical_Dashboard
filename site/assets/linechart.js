@@ -3,7 +3,7 @@
 // Line chart with one y-axis, a crosshair tooltip and direct end labels.
 // lines: [{name, v: [value or null per x]}] (at most two: classes s1/s2); xs: ISO dates.
 // opt: W, H, compact (legend above, value-only end labels), zero (include 0, draw a zero line),
-//      quarterly (5-year ticks), step (step line, for policy rates), noLegend, yearEvery (label every n years), yDomain [lo, hi],
+//      quarterly (5-year ticks), step (step line, for policy rates), noLegend, yearEvery (label every n years), yDomain [lo, hi], marks [{i, cls, r}] (dots on the first line),
 //      yFmt(t), vFmt(v, short), dateFmt(iso), label (aria). A line may set cls (CSS class) instead of s1/s2.
 function lineChart(hostId, xs, lines, opt) {
   const host = document.getElementById(hostId);
@@ -24,7 +24,7 @@ function lineChart(hostId, xs, lines, opt) {
   const tickKey = iso => {
     const yr = iso.slice(0, 4), mo = Number(iso.slice(5, 7));
     if (opt.quarterly) return mo === 1 && Number(yr) % 5 === 0 ? [yr, yr] : null;
-    if (n > 400) return opt.yearEvery && Number(yr) % opt.yearEvery ? null : [yr, yr];
+    if (n > 400 || opt.yearEvery) return opt.yearEvery && Number(yr) % opt.yearEvery ? null : [yr, yr];
     return [`${yr}-${Math.floor((mo - 1) / 3)}`, `${TH_MONTHS[mo - 1]} ${yr.slice(2)}`];
   };
   let prev = tickKey(xs[0]);
@@ -42,6 +42,10 @@ function lineChart(hostId, xs, lines, opt) {
   // direct labels at the right end, nudged apart
   const ends = lines.map((L, li) => { let i = n - 1; while (i > 0 && L.v[i] == null) i--; return { li, L, y: y(L.v[i]), v: L.v[i] }; })
     .sort((a, b) => a.y - b.y);
+  for (const m of opt.marks || []) {   // event markers on the first line, e.g. quarter-ends
+    const v = lines[0].v[m.i]; if (v == null) continue;
+    g.push(`<circle class="mark ${m.cls || ""}" cx="${x(m.i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${m.r || 3}"/>`);
+  }
   const gap = opt.compact ? 17 : 34;
   for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < gap) ends[k].y = ends[k - 1].y + gap;
   for (const e of ends) g.push(opt.compact
