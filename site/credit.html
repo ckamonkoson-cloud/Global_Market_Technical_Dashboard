@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>US Credit Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css?v=20261213d">
+</head>
+<body class="val-page credit-page">
+<header class="masthead">
+  <div class="mast-inner">
+    <div class="brand">
+      <span class="eyebrow">US Markets · Credit</span>
+      <h1>US Credit Monitor</h1>
+    </div>
+    <div class="mast-meta">
+      <div><span class="live-dot"></span><span id="asof">กำลังโหลดข้อมูล…</span></div>
+      <div>Spread และผลตอบแทนหุ้นกู้เอกชนสหรัฐฯ ตามเรตติ้ง และเกณฑ์ปล่อยกู้ของธนาคาร</div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="ไปยังส่วนต่างๆ">
+  <div class="secnav-inner">
+    <a href="index.html">← Technical Dashboard</a>
+    <a href="#today">ภาพรวม</a>
+    <a href="#spreads">Spread ตามเรตติ้ง</a>
+    <a href="#maturity">ตามอายุ</a>
+    <a href="#yields">ผลตอบแทนรวม</a>
+    <a href="#sloos">เกณฑ์ปล่อยกู้</a>
+    <a href="#method">วิธีอ่าน</a>
+  </div>
+</nav>
+<div class="wrap">
+  <section class="card anchor" id="today">
+    <div class="card-head">
+      <div><h2>ภาพรวมวันนี้</h2></div>
+      <p class="sub" id="today-src"></p>
+    </div>
+    <div class="ctiles" id="tiles"></div>
+    <p class="credit-lead" id="lead"></p>
+  </section>
+
+  <section class="card anchor" id="spreads">
+    <div class="card-head">
+      <div>
+        <h2>Spread ตามเรตติ้ง</h2>
+        <p class="sub">Option-adjusted spread เหนือพันธบัตรรัฐบาลสหรัฐฯ (bp) · กว้างขึ้น = ตลาดขอผลตอบแทนชดเชยความเสี่ยงมากขึ้น · การเปลี่ยนแปลงหน่วย bp</p>
+      </div>
+    </div>
+    <div class="scroll-x"><table class="sum ctable" id="t-ratings"></table></div>
+    <p class="muted note">ตำแหน่งในกรอบ 3 ปี: จุดอยู่ขวาสุด = กว้างที่สุดในรอบ 3 ปี · "สูงกว่า x% ของวัน" = วันนี้กว้างกว่ากี่ % ของวันทำการทั้งหมดใน 3 ปี</p>
+    <div class="charts-head">
+      <h3>กราฟ spread (bp) <span class="muted">· ชี้ที่กราฟเพื่อดูค่ารายวัน · CCC แยกกราฟเพราะสเกลสูงกว่ากลุ่มอื่นมาก</span></h3>
+      <div class="seg" id="range" role="group" aria-label="ช่วงเวลาของกราฟ"></div>
+    </div>
+    <div class="credit-charts">
+      <div class="cchart" id="ch-ig"></div>
+      <div class="cchart" id="ch-hy"></div>
+      <div class="cchart" id="ch-ccc"></div>
+    </div>
+  </section>
+
+  <div class="credit-pair">
+    <section class="card anchor" id="maturity">
+      <div class="card-head">
+        <div>
+          <h2>Investment grade ตามอายุคงเหลือ</h2>
+          <p class="sub">Spread (bp) · เส้นประสีเทาคือ 1 ปีก่อน</p>
+        </div>
+      </div>
+      <div class="cchart small" id="ch-mat"></div>
+      <div class="scroll-x"><table class="sum ctable" id="t-mat"></table></div>
+    </section>
+
+    <section class="card anchor" id="yields">
+      <div class="card-head">
+        <div>
+          <h2>ผลตอบแทนรวม (All-in yield)</h2>
+          <p class="sub">Effective yield (%) = ผลตอบแทนพันธบัตรรัฐบาล + spread · การเปลี่ยนแปลงหน่วย bp · กราฟ 3 ปี</p>
+        </div>
+      </div>
+      <div class="scroll-x"><table class="sum ctable" id="t-yld"></table></div>
+      <p class="muted note">ตัวเลขในกรอบ 3 ปี = วันนี้สูงกว่ากี่ % ของวันทำการใน 3 ปี</p>
+      <div class="cchart small" id="ch-yld"></div>
+    </section>
+  </div>
+
+  <section class="card anchor" id="sloos">
+    <div class="card-head">
+      <div>
+        <h2>เกณฑ์ปล่อยกู้ธุรกิจของธนาคาร (SLOOS)</h2>
+        <p class="sub">สัดส่วนสุทธิของธนาคารที่เข้มงวดเกณฑ์ปล่อยสินเชื่อธุรกิจ (C&amp;I) ขึ้น · เหนือ 0 = เข้มงวดขึ้น · ผลสำรวจรายไตรมาสของ Fed ตั้งแต่ปี 1990</p>
+      </div>
+    </div>
+    <div class="credit-pair inner">
+      <div class="cchart" id="ch-sloos"></div>
+      <div class="scroll-x"><table class="sum ctable" id="t-sloos"></table></div>
+    </div>
+  </section>
+
+  <details class="card collapsible anchor" id="method">
+    <summary><h2>วิธีอ่านและที่มาของข้อมูล</h2><span class="toggle-hint"></span></summary>
+    <ul class="val-method">
+      <li><b>Spread (OAS)</b> คือผลตอบแทนส่วนเพิ่มของหุ้นกู้เอกชนเหนือพันธบัตรรัฐบาลสหรัฐฯ หลังปรับผลของ option ในหุ้นกู้ หน่วย bp (100 bp = 1%) · spread กว้างขึ้นมักมาพร้อมความกังวลเรื่องผิดนัดชำระหรือภาวะเศรษฐกิจ</li>
+      <li><b>เรตติ้ง:</b> Investment grade = BBB ขึ้นไป · High yield = BB ลงไป · CCC and below คือกลุ่มเสี่ยงผิดนัดสูงสุด</li>
+      <li><b>All-in yield</b> คือผลตอบแทนรวมถ้าซื้อวันนี้ (effective yield) ขึ้นกับทั้งดอกเบี้ยพันธบัตรรัฐบาลและ spread</li>
+      <li><b>ข้อมูลย้อนหลัง 3 ปี:</b> FRED เผยแพร่ดัชนี ICE BofA ย้อนหลังได้ 3 ปีตามเงื่อนไขของ ICE กรอบต่ำสุด–สูงสุดและ % ของวันจึงเทียบภายใน 3 ปีนี้ ไม่ใช่ประวัติทั้งหมด</li>
+      <li><b>ความล่าช้า:</b> ICE คำนวณทุกวันทำการ FRED ลงข้อมูลช้ากว่าราว 1 วันทำการ</li>
+      <li><b>SLOOS:</b> Fed สำรวจเจ้าหน้าที่สินเชื่อของธนาคารปีละ 4 ครั้ง ตัวเลขคือ % ธนาคารที่ตอบว่าเข้มงวดขึ้น ลบ % ที่ตอบว่าผ่อนลง · "รอบ ต.ค." คือการสำรวจที่ประกาศราวต้นเดือนพฤศจิกายน · ความต้องการกู้เป็นบวก = ธนาคารเห็นความต้องการกู้แข็งขึ้น</li>
+      <li>อัปเดตพร้อมรอบข้อมูลตลาด</li>
+    </ul>
+    <p class="muted" id="credit-source"></p>
+  </details>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+<script src="assets/vendor/d3.min.js"></script>
+<script src="assets/common.js?v=20261213d"></script>
+<script src="assets/credit.js?v=20261213d"></script>
+</body>
+</html>

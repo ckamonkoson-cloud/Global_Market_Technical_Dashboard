@@ -727,3 +727,71 @@ footer.foot { color: var(--text-3); font-size: 12px; margin-top: 8px; }
 .vbar.bench .nm { font-style: italic; }
 .vtable tr.bench td { border-top: 1px dashed var(--text-3); border-bottom: 1px dashed var(--text-3); font-style: italic; }
 @media (max-width: 1000px) { .val-map-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Credit page (credit.html) ---------- */
+/* two line colours (blue, purple) for at most two series per chart; direct labels name them */
+:root { --c1: #0064ff; --c2: #6c3ea8; --c-ago: #a0a0a6; }
+@media screen and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --c1: #7db0ff; --c2: #c4a3f0; --c-ago: #6b7488; } }
+:root[data-theme="dark"] { --c1: #7db0ff; --c2: #c4a3f0; --c-ago: #6b7488; }
+.cchart .grid { stroke: var(--grid); }
+.cchart .grid.zero { stroke: var(--text-3); stroke-width: 1.2; }
+.cchart .tick { stroke: var(--text-3); }
+.cchart .ax { font-size: 12px; fill: var(--text-3); font-variant-numeric: tabular-nums; }
+.cchart .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.cchart .ln.s1 { stroke: var(--c1); } .cchart .ln.s2 { stroke: var(--c2); }
+.cchart .ln.ago { stroke: var(--c-ago); stroke-dasharray: 5 4; }
+.cchart .end { font-size: 12.5px; font-weight: 700; }
+.cchart .end.s1 { fill: var(--c1); } .cchart .end.s2 { fill: var(--c2); } .cchart .end.ago { fill: var(--text-3); }
+.cchart .endv { font-size: 12.5px; fill: var(--text); font-variant-numeric: tabular-nums; }
+.cchart .hit { fill: transparent; cursor: crosshair; }
+.cchart .xh { stroke: var(--text-3); stroke-dasharray: 3 3; }
+.cchart .hover circle, .cchart .pt { stroke: var(--surface); stroke-width: 2; }
+.cchart circle.s1 { fill: var(--c1); } .cchart circle.s2 { fill: var(--c2); } .cchart circle.ago { fill: var(--c-ago); }
+#tip .key { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
+#tip .key.s1 { background: var(--c1); } #tip .key.s2 { background: var(--c2); } #tip .key.ago { background: var(--c-ago); }
+.ctable td.nm { white-space: nowrap; }
+.ctable tr.agg td { border-top: 1px solid var(--text-3); }
+.ctable tr.sub td.nm { padding-left: 22px; }
+.ctable td.rb { white-space: nowrap; font-size: 12px; }
+.rbar { vertical-align: middle; margin-right: 6px; }
+.rbar .trk { stroke: var(--border); stroke-width: 6; stroke-linecap: round; }
+.rbar .now { fill: var(--c1); stroke: var(--surface); stroke-width: 2; }
+#spreads .note, #yields .note { font-size: 12px; margin: 6px 0 4px; }
+.credit-page .card { margin-bottom: 14px; }
+.credit-page .card-head { margin-bottom: 6px; }
+.credit-page #today-src { margin: 4px 0 0; }
+.ctiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.ctile { padding: 4px 14px 2px; border-left: 1px solid var(--border); min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ctile:first-child { border-left: 0; padding-left: 0; }
+.ctile .k { font-size: 12px; font-weight: 700; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctile .k .muted { font-weight: 500; }
+.ctile .v { font-size: 26px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ctile .v small { font-size: 12px; font-weight: 600; color: var(--text-2); margin-left: 3px; }
+.ctile .d { font-size: 12px; font-variant-numeric: tabular-nums; }
+.spark { display: block; width: 100%; height: 34px; margin: 4px 0 2px; }
+.spark { --sc: var(--neutral); }
+.spark.up { --sc: var(--up); } .spark.down { --sc: var(--down); }
+.spark .sl { fill: none; stroke: var(--sc); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.spark .sa { fill: var(--sc); opacity: .14; }
+.spark circle { fill: var(--sc); }
+.ctile .d .up { color: var(--up); } .ctile .d .down { color: var(--down); } .ctile .d .flat { color: var(--text-3); }
+.credit-lead { font-size: 13.5px; line-height: 1.7; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--border); color: var(--text-2); }
+.charts-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 0 4px; }
+.charts-head h3 { font-size: 13.5px; margin: 0; }
+.charts-head h3 .muted { font-weight: 400; font-size: 12px; }
+.credit-charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.cchart svg { display: block; width: 100%; height: auto; }
+.clegend { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; font-weight: 600; color: var(--text-2); margin: 2px 0 0 4px; }
+.clegend .key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
+.clegend .key.s1 { background: var(--c1); } .clegend .key.s2 { background: var(--c2); }
+.credit-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.credit-pair > .card { margin-bottom: 14px; }
+.credit-pair.inner { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; }
+.credit-pair .ctable, #maturity .ctable { min-width: 0; }
+#spreads .note, #yields .note { font-size: 12px; margin: 6px 0 4px; }
+@media (max-width: 1100px) {
+  .ctiles { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; }
+  .ctile:nth-child(4) { border-left: 0; padding-left: 0; }
+  .credit-charts, .credit-pair, .credit-pair.inner { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) { .ctiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ctile:nth-child(odd) { border-left: 0; padding-left: 0; } .ctile:nth-child(4) { border-left: 1px solid var(--border); padding-left: 14px; } }

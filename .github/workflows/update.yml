@@ -43,6 +43,11 @@ jobs:
           TZ: Asia/Bangkok
         run: python scripts/build_data.py
 
+      - name: Fetch credit data (FRED)
+        # Official open data, no key needed. If FRED is down, keep the previous file.
+        continue-on-error: true
+        run: python scripts/build_credit.py
+
       - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
