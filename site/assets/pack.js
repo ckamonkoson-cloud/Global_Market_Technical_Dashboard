@@ -26,7 +26,7 @@
     if (history.length > 1) return;              // there is a page to go back to: follow the link
     ev.preventDefault();
     window.close();
-    setTimeout(() => { location.href = "index.html"; }, 300);   // close refused by the browser
+    setTimeout(() => { location.href = "technical.html"; }, 300);   // close refused by the browser
   });
 
   let S;

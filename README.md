@@ -5,7 +5,7 @@ Static dashboard (GitHub Pages) of 22 global indices / assets (plus a Risk-On/Ri
 - `scripts/config.py` — asset list, TradingView symbols, parameters
 - `scripts/build_data.py` — fetches 1000 daily bars per asset via tvdatafeed, computes EMA50/200, RSI(14),
   trend, strategy, performance, monthly rotation and RRG (vs ACWI ETF), writes `site/data/`
-- `site/` — the web page (`index.html` dashboard, `chart.html?s=<ID>` technical chart, `pack.html` all-charts PDF pack; Lightweight Charts 5.2.1).
+- `site/` — the website: `index.html` landing page; topic pages `technical.html` (market dashboard, with `chart.html?s=<ID>` technical chart and `pack.html` all-charts PDF pack; Lightweight Charts 5.2.1), `valuation.html` + `sectors.html`, `credit.html`, `fx.html`, `cb.html`, `funding.html`. `assets/common.js` adds the site bar that links the topics.
   Support/resistance zones and RSI divergences (mentioned in text only) are computed in the browser (`assets/analysis.js`)
   for the selected range; chart drawing is shared by both chart pages (`assets/techchart.js`).
   After changing any file in `site/assets/` (not `vendor/`), bump the `?v=` query in the three HTML pages.

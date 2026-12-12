@@ -129,3 +129,23 @@ const Tip = {
   },
   hide() { if (this.el) this.el.style.display = "none"; },
 };
+
+// Site bar: links between the topics of the site (every page except the landing page and the PDF pack).
+const SITE_TOPICS = [
+  ["technical.html", "Technical", ["technical.html", "chart.html"]],
+  ["valuation.html", "Valuation", ["valuation.html", "sectors.html"]],
+  ["credit.html", "Credit", ["credit.html"]],
+  ["fx.html", "FX", ["fx.html"]],
+  ["cb.html", "Central banks", ["cb.html"]],
+  ["funding.html", "Funding", ["funding.html"]],
+];
+(function siteBar() {
+  const page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+  if (page === "index.html" || page === "pack.html" || document.body.classList.contains("landing")) return;
+  const nav = document.createElement("nav");
+  nav.className = "sitebar no-print";
+  nav.setAttribute("aria-label", "หัวข้อของเว็บ");
+  nav.innerHTML = `<div class="sitebar-inner"><a class="sb-home" href="index.html"><span class="sb-logo" aria-hidden="true"></span>Global Markets Desk</a>
+    <div class="sb-links">${SITE_TOPICS.map(([href, name, pages]) => `<a href="${href}"${pages.includes(page) ? ' aria-current="page"' : ""}>${name}</a>`).join("")}</div></div>`;
+  document.body.prepend(nav);
+})();

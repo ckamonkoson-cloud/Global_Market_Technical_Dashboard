@@ -1,7 +1,7 @@
 # Global Market Technical Dashboard: Requirements v2.0
 
 - **เวอร์ชัน:** v2.0 (git tag `v2.0`) เผยแพร่ 17 พ.ย. 2026
-- **อัปเดตล่าสุด:** 13 ธ.ค. 2026 (ข้อ 9–22)
+- **อัปเดตล่าสุด:** 13 ธ.ค. 2026 (ข้อ 9–23)
 - **เว็บไซต์:** https://ckamonkoson-cloud.github.io/Global_Market_Technical_Dashboard/
 - **ฐาน:** ทุกข้อใน [requirements-v1.md](requirements-v1.md) ยังใช้เหมือนเดิม ได้แก่ ข้อมูล, รายชื่อสินทรัพย์ 19 ตัว, รอบอัปเดต, สูตร Trend / Strategy / Performance / Rotation / RRG, แนวรับแนวต้าน, divergence และหน้ากราฟ เอกสารนี้บันทึกเฉพาะส่วนที่**เพิ่มหรือเปลี่ยน**ใน v2
 
@@ -37,6 +37,7 @@
 | 24 | หน้า Central banks | ไม่มี | หน้าแยก `cb.html`: ดอกเบี้ยนโยบาย 14 ธนาคารกลาง (หลัก 7 + เอเชีย 7 รวม ธปท.) ทิศทาง ส่วนต่างจาก Fed ย้อนหลัง 20 ปี และประชุม Fed ครั้งถัดไป (ข้อ 21) |
 | 25 | แกนราคากราฟเทคนิค | แนวที่อยู่นอกกรอบราคาที่ดูอาจไม่เห็น | แกนขยายให้เห็นแนวรับ 2 แนวต้าน 2 เสมอ |
 | 26 | หน้า Funding | ไม่มี | หน้าแยก `funding.html`: ตลาดเงินข้ามคืนสหรัฐฯ (SOFR/EFFR, ขั้นดอกเบี้ย, facility ของ Fed, เงินสำรอง/TGA, CP) พร้อมมาตรวัดความตึงตัว SOFR − IORB และ net liquidity (ข้อ 22) |
+| 27 | โครงเว็บ | ทุกหน้าห้อยอยู่ใต้ Technical Dashboard (`index.html`) | `index.html` เป็น landing page; Technical Dashboard ย้ายไป `technical.html` (Chart Pack ยังอยู่ใต้หน้านี้); ทุกหัวข้อเป็นหน้าของตัวเองและเชื่อมกันด้วยแถบหัวข้อด้านบน (ข้อ 23) |
 
 ---
 
@@ -560,3 +561,12 @@ Strategy glossary (หุบ)
   1. มาตรวัดความตึงตัว SOFR − IORB (bp) ตั้งแต่ 2018 พร้อมสถิติรอบ 1 ปี
   2. Net liquidity = WALCL − TGA − ON RRP (รายสัปดาห์)
   3. จุดสิ้นเดือน/สิ้นไตรมาสบนกราฟความตึงตัว เพื่อไม่ให้ตีความการกระโดดตามฤดูกาลเป็นวิกฤต
+
+## 23. Landing page และโครงหัวข้อ (13 ธ.ค. 2026)
+
+- **`index.html` = landing page** ธีมการเงินสีเข้ม (`assets/landing.css`, `assets/landing.js`)
+  - hero พร้อมเส้นราคา S&P 500 จริงเป็นพื้นหลัง และแถบราคาสินทรัพย์หลัก 12 ตัว (คลิกไปกราฟเทคนิค)
+  - การ์ด 6 หัวข้อ แต่ละใบมีตัวเลขสดจากไฟล์ข้อมูลของหน้านั้น: Risk gauge, S&P 500 P/E, HY spread, broad dollar, Fed funds, SOFR
+- **Technical Dashboard ย้ายเป็น `technical.html`** ลิงก์ Chart Pack (`pack.html`) ยังอยู่ใต้หน้านี้; ปุ่มกลับของ `chart.html` และ `pack.html` ชี้ไปที่ `technical.html`
+- **แถบหัวข้อ (site bar)** ด้านบนทุกหน้ายกเว้น landing และ Chart Pack: Technical · Valuation · Credit · FX · Central banks · Funding, ไฮไลต์หน้าปัจจุบัน (สร้างใน `common.js` จาก `SITE_TOPICS`)
+- ลิงก์ "← Technical Dashboard" ในเมนูของหน้าหัวข้ออื่นถูกเอาออก เพราะแถบหัวข้อทำหน้าที่แทน

@@ -899,3 +899,15 @@ footer.foot { color: var(--text-3); font-size: 12px; margin-top: 8px; }
 #t-bal tr.tot td { border-top: 2px solid var(--border); }
 .cpd { font-size: 11.5px; display: block; font-weight: 400; color: var(--text-3); }
 @media (max-width: 1100px) { .fundpair, .bal-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Site bar (links between topics; injected by common.js) ---------- */
+.sitebar { background: #0a1628; color: #c9d6ea; font-size: 13px; }
+.sitebar-inner { max-width: 1320px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 20px; min-height: 40px; flex-wrap: wrap; }
+.sitebar a { color: inherit; text-decoration: none; }
+.sb-home { font-weight: 700; color: #fff !important; display: flex; align-items: center; gap: 8px; letter-spacing: .2px; }
+.sb-logo { width: 16px; height: 16px; border-radius: 4px; background: linear-gradient(135deg, #2f7bff, #18c29c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+.sb-links { display: flex; flex-wrap: wrap; gap: 2px; margin-left: auto; }
+.sb-links a { padding: 10px 11px; border-bottom: 2px solid transparent; }
+.sb-links a:hover { color: #fff; }
+.sb-links a[aria-current="page"] { color: #fff; font-weight: 700; border-bottom-color: #2f7bff; }
+@media print { .sitebar { display: none; } }

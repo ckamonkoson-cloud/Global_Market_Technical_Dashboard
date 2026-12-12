@@ -1,6 +1,6 @@
 (async function () {
   const id = new URLSearchParams(location.search).get("s");
-  if (!id) { location.href = "index.html"; return; }
+  if (!id) { location.href = "technical.html"; return; }
 
   let A;
   try {
