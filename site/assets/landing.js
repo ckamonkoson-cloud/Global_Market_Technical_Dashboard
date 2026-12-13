@@ -138,14 +138,17 @@
     }
 
     let t = 0, last = 0, raf = 0, visible = true;
+    // eased pointer state: parallax offset and pointer influence glide in and out instead of jumping
+    // when the cursor enters or leaves the galaxy
+    const par = { x: 0, y: 0 }; let inf = 0;
     const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     function step(s, hx, hy, k) {
       // pointer: push away inside a radius, plus drag along the pointer's motion
       const ex = hx + s.dx - mouse.x, ey = hy + s.dy - mouse.y, d2 = ex * ex + ey * ey, RAD = 120;
       if (d2 < RAD * RAD) {
         const d = Math.sqrt(d2) || 1, f = (1 - d / RAD);
-        s.vx += (ex / d) * f * f * 1.6 * k + mouse.vx * f * 0.02;
-        s.vy += (ey / d) * f * f * 1.6 * k + mouse.vy * f * 0.02;
+        s.vx += ((ex / d) * f * f * 1.6 * k + mouse.vx * f * 0.02) * inf;
+        s.vy += ((ey / d) * f * f * 1.6 * k + mouse.vy * f * 0.02) * inf;
       }
       s.vx += -s.dx * 0.06; s.vy += -s.dy * 0.06;           // spring home (stiff: stars settle back quickly)
       s.vx *= 0.8; s.vy *= 0.8;
@@ -157,7 +160,11 @@
       mouse.vx *= 0.7; mouse.vy *= 0.7;
       ctx.clearRect(0, 0, W, H);
       // soft core glow
-      const pxm = mouse.inside ? (mouse.x - cx) : 0, pym = mouse.inside ? (mouse.y - cy) : 0;
+      const ease = 1 - Math.exp(-dt * 2.2);                                  // ~0.5 s glide
+      par.x += ((mouse.inside ? mouse.x - cx : 0) - par.x) * ease;
+      par.y += ((mouse.inside ? mouse.y - cy : 0) - par.y) * ease;
+      inf += ((mouse.inside ? 1 : 0) - inf) * (1 - Math.exp(-dt * 3));
+      const pxm = par.x, pym = par.y;
       const gx = cx - pxm * 0.012, gy = cy - pym * 0.012;
       let grd = ctx.createRadialGradient(gx, gy, 0, gx, gy, R * 0.55);
       grd.addColorStop(0, "rgba(255,225,180,.42)"); grd.addColorStop(0.18, "rgba(150,170,255,.22)"); grd.addColorStop(0.5, "rgba(90,120,255,.08)"); grd.addColorStop(1, "rgba(40,60,140,0)");
@@ -202,14 +209,24 @@
     }
     const start = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
 
+    let lastCX = null, lastCY = null;
+    // scrolling moves the galaxy under a resting cursor: refresh the position without adding velocity
+    window.addEventListener("scroll", () => {
+      if (lastCX == null) return;
+      const r = cv.getBoundingClientRect(), x = lastCX - r.left, y = lastCY - r.top;
+      mouse.inside = x >= 0 && y >= 0 && x <= r.width && y <= r.height;
+      mouse.x = mouse.px = x; mouse.y = mouse.py = y;
+    }, { passive: true });
     window.addEventListener("pointermove", ev => {
+      lastCX = ev.clientX; lastCY = ev.clientY;
       const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
       mouse.inside = x >= 0 && y >= 0 && x <= r.width && y <= r.height;
-      if (mouse.px != null) { mouse.vx = mouse.vx * 0.5 + (x - mouse.px) * 0.5; mouse.vy = mouse.vy * 0.5 + (y - mouse.py) * 0.5; }
+      const cl = v => Math.max(-30, Math.min(30, v));                       // a fast first move cannot fling the stars
+      if (mouse.px != null) { mouse.vx = mouse.vx * 0.5 + cl(x - mouse.px) * 0.5; mouse.vy = mouse.vy * 0.5 + cl(y - mouse.py) * 0.5; }
       mouse.px = x; mouse.py = y; mouse.x = x; mouse.y = y;
       if (still() && mouse.inside) start();
     }, { passive: true });
-    document.addEventListener("pointerleave", () => { mouse.x = mouse.y = -1e4; mouse.inside = false; mouse.px = null; });
+    document.addEventListener("pointerleave", () => { mouse.inside = false; mouse.px = null; mouse.vx = mouse.vy = 0; });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) start(); });
     if ("IntersectionObserver" in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) start(); }).observe(cv);
     let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { build(); start(); }, 150); });
