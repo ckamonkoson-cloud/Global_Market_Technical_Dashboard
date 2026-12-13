@@ -15,16 +15,48 @@
   const icon = k => `<svg class="lp-ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 
   // hero background: real S&P 500 path (last ~3 months) drawn as a faint area
-  function heroBg(spx) {
-    const svg = document.getElementById("lp-bg");
-    if (!spx || !spx.spark) return;
-    const v = spx.spark, W = 1200, H = 400;
-    const x = d3.scaleLinear([0, v.length - 1], [0, W]), y = d3.scaleLinear(d3.extent(v), [H * 0.95, H * 0.4]);
-    const line = d3.line().x((d, i) => x(i)).y(d => y(d)).curve(d3.curveMonotoneX);
-    const area = d3.area().x((d, i) => x(i)).y0(H).y1(d => y(d)).curve(d3.curveMonotoneX);
+  // hero background: the real S&P 500 daily candles of the last ~3 months build in one by one,
+  // EMA50 draws along, and the last candle "trades" (a gentle flicker) with a last-price line.
+  // Drawn in CSS pixels (viewBox = element size) and redrawn without animation on resize.
+  let heroData = null;
+  function heroCandles(A, S, animate) {
+    const svg = document.getElementById("lp-bg"), hero = svg.parentElement;
+    const W = hero.clientWidth, H = hero.clientHeight;
+    if (!A || !W || !H) return;
+    const b = A.bars, N = Math.min(66, b.t.length), s0 = b.t.length - N;
+    const o = b.o.slice(s0), h = b.h.slice(s0), l = b.l.slice(s0), c = b.c.slice(s0), e = b.ema50.slice(s0);
+    const wide = W > 900, x0 = wide ? W * 0.40 : 16, x1 = W - (wide ? 150 : 16);
+    const lo = Math.min(...l, ...e), hi = Math.max(...h, ...e);
+    const y = d3.scaleLinear([lo, hi], [H - 26, wide ? 70 : 150]);
+    const step = (x1 - x0) / N, bw = Math.max(2, step * 0.62);
+    const xc = i => x0 + step * (i + 0.5);
+    const g = [];
+    for (let i = 0; i < N; i++) {
+      const up = c[i] >= o[i], top = y(Math.max(o[i], c[i])), bh = Math.max(1.5, Math.abs(y(o[i]) - y(c[i])));
+      const live = i === N - 1 ? " live" : "";
+      g.push(`<g class="cd ${up ? "up" : "dn"}${live}" style="--k:${i}"><line x1="${xc(i).toFixed(1)}" x2="${xc(i).toFixed(1)}" y1="${y(h[i]).toFixed(1)}" y2="${y(l[i]).toFixed(1)}"/>`
+        + `<rect x="${(xc(i) - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="1"/></g>`);
+    }
+    const ema = d3.line().x((v, i) => xc(i)).y(v => y(v)).curve(d3.curveMonotoneX)(e);
+    const last = c[N - 1], ly = y(last), a = S && S.assets.find(x => x.id === "SPX");
+    const chg = a && a.chg1d != null ? `${a.chg1d >= 0 ? "▲" : "▼"} ${(Math.abs(a.chg1d) * 100).toFixed(2)}%` : "";
+    const lab = wide ? `<g class="lp-lastlab ${a && a.chg1d < 0 ? "dn" : "up"}"><rect x="${x1 + 10}" y="${(ly - 21).toFixed(1)}" width="128" height="42" rx="7"/>
+        <text x="${x1 + 20}" y="${(ly - 5).toFixed(1)}" class="n">S&amp;P 500</text><text x="${x1 + 20}" y="${(ly + 13).toFixed(1)}" class="v">${last.toLocaleString("en-US", { maximumFractionDigits: 2 })} <tspan>${chg}</tspan></text></g>` : "";
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.innerHTML = `<defs><linearGradient id="lpg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2f7bff" stop-opacity=".28"/><stop offset="1" stop-color="#2f7bff" stop-opacity="0"/></linearGradient></defs>
-      <path class="lp-bg-area" d="${area(v)}" fill="url(#lpg)"/><path class="lp-bg-line" pathLength="1" d="${line(v)}" fill="none" stroke="#5b9bff" stroke-opacity=".4" stroke-width="2"/>`;
+    svg.setAttribute("class", `lp-bg${animate ? " anim" : ""}`);
+    svg.innerHTML = `<g class="lp-candles">${g.join("")}</g>
+      <path class="lp-ema" pathLength="1" d="${ema}"/>
+      <line class="lp-lastln" x1="${x0}" x2="${x1 + 8}" y1="${ly.toFixed(1)}" y2="${ly.toFixed(1)}"/>
+      <circle class="lp-lastdot" cx="${xc(N - 1).toFixed(1)}" cy="${ly.toFixed(1)}" r="3.5"/>${lab}
+      ${wide ? `<text class="lp-emalab" x="${x0}" y="${(y(e[0]) - 8).toFixed(1)}">EMA50</text>` : ""}`;
+  }
+  async function heroBg(S) {
+    try { heroData = await getJSON("data/assets/SPX.json"); } catch (e) { return; }
+    heroCandles(heroData, S, true);
+    let t;
+    window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => heroCandles(heroData, S, false), 150); });
+    // pause the endless animations while the tab is hidden
+    document.addEventListener("visibilitychange", () => document.body.classList.toggle("lp-paused", document.hidden));
   }
 
   function tape(S) {
@@ -62,7 +94,7 @@
     if (S) {
       const t = new Date(S.generated).toLocaleString("th-TH-u-ca-gregory", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
       document.getElementById("lp-asof").innerHTML = `อัปเดตล่าสุด ${t} น.`;
-      heroBg(S.assets.find(a => a.id === "SPX"));
+      heroBg(S);
     }
     const cards = [];
 
