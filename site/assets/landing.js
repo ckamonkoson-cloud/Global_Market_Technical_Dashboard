@@ -24,7 +24,7 @@
     const area = d3.area().x((d, i) => x(i)).y0(H).y1(d => y(d)).curve(d3.curveMonotoneX);
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.innerHTML = `<defs><linearGradient id="lpg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2f7bff" stop-opacity=".28"/><stop offset="1" stop-color="#2f7bff" stop-opacity="0"/></linearGradient></defs>
-      <path d="${area(v)}" fill="url(#lpg)"/><path d="${line(v)}" fill="none" stroke="#5b9bff" stroke-opacity=".4" stroke-width="2"/>`;
+      <path class="lp-bg-area" d="${area(v)}" fill="url(#lpg)"/><path class="lp-bg-line" pathLength="1" d="${line(v)}" fill="none" stroke="#5b9bff" stroke-opacity=".4" stroke-width="2"/>`;
   }
 
   function tape(S) {
@@ -36,11 +36,22 @@
     }).join("")}</div>`;
   }
 
-  function card(o) {
-    return `<article class="lp-card${o.wide ? " wide" : ""}" style="--acc:${o.acc}">
+  // market snapshot inside the featured Technical card
+  function marketList(S) {
+    const ids = ["SPX", "NDX", "RUT", "SXXP", "NI225", "HSI", "CSI300", "KOSPI", "SENSEX", "SET", "US10Y", "US02Y", "DXY", "USDTHB", "XAUUSD", "BRENT", "VIX"];
+    const by = Object.fromEntries(S.assets.map(a => [a.id, a]));
+    return `<div class="lp-mkts"><div class="lp-mkts-h"><span>ตลาดหลักวันนี้</span><span>1 วัน</span></div>${ids.filter(i => by[i]).map(i => {
+      const a = by[i], d = dirOf(a);
+      return `<a class="lp-mk" href="chart.html?s=${encodeURIComponent(a.id)}"><span class="n">${esc(a.name)}</span><span class="v">${levelText(a)}</span><span class="c ${d}">${chgText(a)}</span></a>`;
+    }).join("")}</div>`;
+  }
+
+  function card(o, i) {
+    return `<article class="lp-card${o.feature ? " feature" : ""}" style="--acc:${o.acc}; --i:${i}">
       <a class="lp-card-link" href="${o.href}" aria-label="เปิดหน้า ${esc(o.title)}"></a>
       <div class="lp-card-head">${icon(o.key)}<div><h3>${o.title}</h3><p class="lp-tag">${o.tag}</p></div></div>
       <p class="lp-desc">${o.desc}</p>
+      ${o.extra || ""}
       <div class="lp-stat">${o.stat ? `<div><div class="k">${o.stat.k}</div><div class="v">${o.stat.v}</div><div class="d ${o.stat.dir || ""}">${o.stat.d || ""}</div></div>${o.stat.spark || ""}` : `<div class="muted">ข้อมูลยังไม่พร้อม</div>`}</div>
       <div class="lp-card-foot"><span class="lp-open">เปิดหน้า →</span>${(o.subs || []).map(([h, t]) => `<a class="lp-sub" href="${h}">${t}</a>`).join("")}</div>
     </article>`;
@@ -61,7 +72,8 @@
       st = { k: "Risk-On / Risk-Off Gauge", v: `${r.score.toFixed(0)} <small>${esc(r.label)}</small>`, d: `${sgn(r.chg5d)} ใน 5 วัน`, dir: dirOfV(r.chg5d), spark: sparkSVG(h, dirOfV(r.chg5d)) };
     }
     cards.push({ key: "technical", acc: "#2f7bff", href: "technical.html", title: "Technical", tag: "ดัชนีหุ้นโลก · พันธบัตร · สินค้าโภคภัณฑ์",
-      desc: "เทรนด์ EMA, RSI, แนวรับแนวต้าน, Market Rotation, RRG และกราฟเทคนิคของทุกสินทรัพย์", stat: st, wide: true,
+      desc: "เทรนด์ EMA, RSI, แนวรับแนวต้าน, Market Rotation, RRG และกราฟเทคนิคของทุกสินทรัพย์", stat: st, feature: true,
+      extra: S ? marketList(S) : "",
       subs: [["pack.html", "⤓ Chart Pack (PDF)"]] });
 
     st = null;
@@ -114,7 +126,16 @@
     cards.push({ key: "funding", acc: "#06b6d4", href: "funding.html", title: "Funding", tag: "ตลาดเงินข้ามคืนสหรัฐฯ",
       desc: "SOFR, EFFR, facility ของ Fed, มาตรวัดความตึงตัว, เงินสำรองธนาคาร และ net liquidity", stat: st });
 
-    document.getElementById("lp-grid").innerHTML = cards.map(card).join("");
+    const grid = document.getElementById("lp-grid");
+    grid.innerHTML = cards.map(card).join("");
+    // sparklines draw themselves in (CSS animates the dash over a normalised path length)
+    grid.querySelectorAll(".spark .sl").forEach(p => p.setAttribute("pathLength", "1"));
+    // soft spotlight that follows the pointer on each card
+    grid.addEventListener("pointermove", ev => {
+      const c = ev.target.closest(".lp-card"); if (!c) return;
+      const r = c.getBoundingClientRect();
+      c.style.setProperty("--mx", `${ev.clientX - r.left}px`); c.style.setProperty("--my", `${ev.clientY - r.top}px`);
+    });
   }
   init();
 })();
