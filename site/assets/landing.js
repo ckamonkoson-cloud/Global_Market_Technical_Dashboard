@@ -89,23 +89,132 @@
     </article>`;
   }
 
-  // night sky behind the topics: twinkling stars (fixed seed so the sky looks the same every visit)
-  function starField() {
-    const sec = document.getElementById("topics");
-    if (!sec || sec.querySelector(".lp-stars")) return;
-    let seed = 7;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const W = 1400, H = 1100, g = [];
-    for (let i = 0; i < 170; i++) {
-      const big = rnd() < .08, r = big ? 1.4 + rnd() : .4 + rnd() * .9;
-      const x = (rnd() * W).toFixed(1), y = (rnd() * H).toFixed(1);
-      const st = `--d:${(2.5 + rnd() * 5).toFixed(1)}s; --dl:${(-rnd() * 6).toFixed(1)}s; --o:${(.25 + rnd() * .6).toFixed(2)}`;
-      g.push(`<circle class="st${big ? " big" : ""}" cx="${x}" cy="${y}" r="${r.toFixed(2)}" style="${st}"/>`);
-      if (big && rnd() < .6) g.push(`<path class="spk" d="M${x - 6} ${y}h12M${x} ${y - 6}v12" style="${st}"/>`);
-    }
+  // Interactive galaxy behind the topic cards (canvas). Thousands of stars sit on spiral arms that turn
+  // slowly (inner stars faster). The pointer pushes nearby stars aside and drags them along its path; each
+  // star springs back to its place in the arm. Near and far stars shift by different amounts (parallax).
+  // Pauses when the tab is hidden or the section is off screen; a single still frame under reduced motion.
+  function galaxy() {
+    const sec = document.getElementById("topics"), grid = document.getElementById("lp-grid");
+    if (!sec || sec.querySelector(".lp-galaxy")) return;
     sec.classList.add("lp-sky");
-    sec.insertAdjacentHTML("afterbegin", `<svg class="lp-stars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g.join("")}</svg>
-      <span class="lp-shoot"></span><span class="lp-shoot s2"></span>`);
+    sec.insertAdjacentHTML("afterbegin", `<canvas class="lp-galaxy" aria-hidden="true"></canvas><span class="lp-shoot"></span><span class="lp-shoot s2"></span>`);
+    const cv = sec.querySelector(".lp-galaxy"), ctx = cv.getContext("2d");
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const gauss = () => { let u = 0; for (let i = 0; i < 4; i++) u += rnd(); return u / 2 - 1; };   // ~N(0, .58), range -1..1
+    // palette: core warm white -> blue -> teal / violet in the arms
+    const COLORS = ["255,236,200", "190,215,255", "120,170,255", "110,235,210", "175,140,255"];
+    let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, R = 0, stars = [], field = [];
+    const mouse = { x: -1e4, y: -1e4, vx: 0, vy: 0, px: null, py: null, inside: false };
+    const ARMS = 4, TILT = 0.5, ROT = -0.32;            // ellipse squash and tilt of the disc
+    const cosR = Math.cos(ROT), sinR = Math.sin(ROT);
+
+    function build() {
+      const r = cv.getBoundingClientRect();
+      W = r.width; H = r.height; dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const g = grid.getBoundingClientRect();
+      cx = g.left - r.left + g.width / 2; cy = g.top - r.top + g.height / 2;
+      R = Math.min(W * 0.46, 760);
+      seed = 11;
+      const n = W < 700 ? 1000 : W < 1180 ? 2200 : 4200;
+      stars = [];
+      for (let i = 0; i < n; i++) {
+        const core = rnd() < 0.18;
+        const d = core ? Math.abs(gauss()) * 0.22 : Math.pow(rnd(), 0.75);        // 0 centre .. 1 edge
+        const arm = Math.floor(rnd() * ARMS);
+        const th = arm * Math.PI * 2 / ARMS + d * 5.2 + gauss() * (0.35 + d * 0.25);
+        const z = 0.35 + rnd() * 0.65;                                           // depth: 1 = near
+        const ci = d < 0.12 ? 0 : d < 0.3 ? (rnd() < .6 ? 1 : 0) : [1, 2, 2, 3, 4][Math.floor(rnd() * 5)];
+        stars.push({ d, th, z, ci, s: (core ? 1.5 : 1.0) + rnd() * 1.8 * z, a: 0.55 + rnd() * 0.45, glow: rnd() < 0.07, ph: rnd() * 6.28, tw: 0.6 + rnd() * 2,
+          dx: 0, dy: 0, vx: 0, vy: 0, x: 0, y: 0 });
+      }
+      // a sparse field of background stars across the whole sky
+      field = [];
+      for (let i = 0; i < (W < 700 ? 90 : 220); i++)
+        field.push({ x: rnd() * W, y: rnd() * H, z: 0.2 + rnd() * 0.5, s: 0.5 + rnd() * 1.1, a: 0.2 + rnd() * 0.6, ph: rnd() * 6.28, tw: 0.5 + rnd() * 1.5, dx: 0, dy: 0, vx: 0, vy: 0 });
+    }
+
+    let t = 0, last = 0, raf = 0, visible = true;
+    const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function step(s, hx, hy, k) {
+      // pointer: push away inside a radius, plus drag along the pointer's motion
+      const ex = hx + s.dx - mouse.x, ey = hy + s.dy - mouse.y, d2 = ex * ex + ey * ey, RAD = 150;
+      if (d2 < RAD * RAD) {
+        const d = Math.sqrt(d2) || 1, f = (1 - d / RAD);
+        s.vx += (ex / d) * f * f * 2.4 * k + mouse.vx * f * 0.06;
+        s.vy += (ey / d) * f * f * 2.4 * k + mouse.vy * f * 0.06;
+      }
+      s.vx += -s.dx * 0.018; s.vy += -s.dy * 0.018;         // spring home
+      s.vx *= 0.9; s.vy *= 0.9;
+      s.dx += s.vx; s.dy += s.vy;
+    }
+    function frame(ts) {
+      const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016; last = ts;
+      if (!still()) t += dt;
+      mouse.vx *= 0.85; mouse.vy *= 0.85;
+      ctx.clearRect(0, 0, W, H);
+      // soft core glow
+      const pxm = mouse.inside ? (mouse.x - cx) : 0, pym = mouse.inside ? (mouse.y - cy) : 0;
+      const gx = cx - pxm * 0.012, gy = cy - pym * 0.012;
+      let grd = ctx.createRadialGradient(gx, gy, 0, gx, gy, R * 0.55);
+      grd.addColorStop(0, "rgba(255,225,180,.42)"); grd.addColorStop(0.18, "rgba(150,170,255,.22)"); grd.addColorStop(0.5, "rgba(90,120,255,.08)"); grd.addColorStop(1, "rgba(40,60,140,0)");
+      ctx.fillStyle = grd; ctx.beginPath(); ctx.ellipse(gx, gy, R * 0.55, R * 0.55 * TILT * 1.3, ROT, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = "lighter";
+      // faint dust lanes along the arms
+      for (let k = 0; k < ARMS; k++) {
+        ctx.beginPath();
+        for (let d = 0.08; d <= 1; d += 0.02) {
+          const ang = k * Math.PI * 2 / ARMS + d * 5.2 + t * 0.05 / (0.25 + d);
+          const ex = Math.cos(ang) * d * R, ey = Math.sin(ang) * d * R * TILT;
+          const x = cx + ex * cosR - ey * sinR - pxm * 0.03, y = cy + ex * sinR + ey * cosR - pym * 0.03;
+          d === 0.08 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = "rgba(120,160,255,.05)"; ctx.lineWidth = 46; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
+        ctx.strokeStyle = "rgba(150,190,255,.05)"; ctx.lineWidth = 16; ctx.stroke();
+      }
+      for (const s of field) {
+        const hx = s.x - pxm * 0.02 * s.z, hy = s.y - pym * 0.02 * s.z;
+        step(s, hx, hy, 0.6);
+        ctx.globalAlpha = s.a * (0.55 + 0.45 * Math.sin(t * s.tw + s.ph));
+        ctx.fillStyle = "rgb(220,235,255)";
+        ctx.fillRect(hx + s.dx, hy + s.dy, s.s, s.s);
+      }
+      for (let c = 0; c < COLORS.length; c++) {
+        ctx.fillStyle = `rgb(${COLORS[c]})`;
+        for (const s of stars) {
+          if (s.ci !== c) continue;
+          const ang = s.th + t * 0.05 / (0.25 + s.d);                       // differential rotation
+          const r = s.d * R, ex = Math.cos(ang) * r, ey = Math.sin(ang) * r * TILT;
+          const hx = cx + ex * cosR - ey * sinR - pxm * 0.035 * s.z, hy = cy + ex * sinR + ey * cosR - pym * 0.035 * s.z;
+          step(s, hx, hy, 1);
+          const sp = Math.min(1, Math.hypot(s.vx, s.vy) / 6);                // stars that move glow brighter
+          ctx.globalAlpha = Math.min(1, s.a * (0.6 + 0.4 * Math.sin(t * s.tw + s.ph)) + sp * 0.5);
+          const z = s.s + sp * 1.2;
+          ctx.fillRect(hx + s.dx - z / 2, hy + s.dy - z / 2, z, z);
+          if (s.glow) { ctx.globalAlpha *= 0.18; ctx.beginPath(); ctx.arc(hx + s.dx, hy + s.dy, z * 3.2, 0, 6.283); ctx.fill(); }
+        }
+      }
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+      raf = (visible && !document.hidden && !still()) ? requestAnimationFrame(frame) : 0;
+    }
+    const start = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
+
+    window.addEventListener("pointermove", ev => {
+      const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+      mouse.inside = x >= 0 && y >= 0 && x <= r.width && y <= r.height;
+      if (mouse.px != null) { mouse.vx = mouse.vx * 0.5 + (x - mouse.px) * 0.5; mouse.vy = mouse.vy * 0.5 + (y - mouse.py) * 0.5; }
+      mouse.px = x; mouse.py = y; mouse.x = x; mouse.y = y;
+      if (still() && mouse.inside) start();
+    }, { passive: true });
+    document.addEventListener("pointerleave", () => { mouse.x = mouse.y = -1e4; mouse.inside = false; mouse.px = null; });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) start(); });
+    if ("IntersectionObserver" in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) start(); }).observe(cv);
+    let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { build(); start(); }, 150); });
+    build(); start();
+    // the cards move the grid's centre when the layout changes: re-centre the galaxy
+    galaxy.recentre = () => { build(); start(); };
   }
 
   // constellation lines between the cards (only drawn when the star-map layout is active)
@@ -177,6 +286,7 @@
       if (!wideScreen()) return;
       if (mode === "sky") drawSky();
       else if (mode === "orbit") raf = requestAnimationFrame(tick);
+      if (galaxy.recentre) galaxy.recentre();
     }
 
     // switcher above the cards
@@ -276,7 +386,7 @@
 
     const grid = document.getElementById("lp-grid");
     grid.innerHTML = `<svg class="lp-links" id="lp-links" aria-hidden="true"></svg>` + cards.map(card).join("");
-    starField();
+    galaxy();
     layouts(grid);
     // sparklines draw themselves in (CSS animates the dash over a normalised path length)
     grid.querySelectorAll(".spark .sl").forEach(p => p.setAttribute("pathLength", "1"));

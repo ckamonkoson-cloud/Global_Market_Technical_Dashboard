@@ -180,6 +180,8 @@ body.lp-paused .lp-card::after, body.lp-paused .live-dot { animation-play-state:
 /* ---------- Star map (wide screens): the seven topics as a constellation on a night sky */
 .lp-sky { position: relative; }
 .lp-stars { position: absolute; inset: -40px -24px; width: calc(100% + 48px); height: calc(100% + 80px); pointer-events: none; z-index: 0; overflow: visible; }
+.lp-galaxy { position: absolute; top: -60px; left: calc(50% - 50vw); width: 100vw; height: calc(100% + 120px); pointer-events: none; z-index: 0; display: block; }
+.lp-main { position: relative; }
 .lp-stars .st { fill: #fff; animation: lp-twinkle var(--d, 4s) var(--dl, 0s) ease-in-out infinite; }
 .lp-stars .st.big { fill: #dff1ff; filter: drop-shadow(0 0 4px #9fd0ff); }
 .lp-stars .spk { stroke: rgba(223,241,255,.7); stroke-width: .8; animation: lp-twinkle var(--d, 5s) var(--dl, 0s) ease-in-out infinite; }
