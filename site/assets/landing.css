@@ -177,107 +177,24 @@ body.lp-paused .lp-card::after, body.lp-paused .live-dot { animation-play-state:
   .lp-card .spark .sl, .lp-card .spark .sa, .lp-card .spark circle { animation: none; }
 }
 
-/* ---------- Star map (wide screens): the seven topics as a constellation on a night sky */
+/* ---------- Galaxy + solar system (wide screens): Technical is the sun, the other six topics orbit it
+   over an interactive particle galaxy (canvas, drawn by landing.js). Narrower screens keep the grid. */
 .lp-sky { position: relative; }
-.lp-stars { position: absolute; inset: -40px -24px; width: calc(100% + 48px); height: calc(100% + 80px); pointer-events: none; z-index: 0; overflow: visible; }
-.lp-galaxy { position: absolute; top: -60px; left: calc(50% - 50vw); width: 100vw; height: calc(100% + 120px); pointer-events: none; z-index: 0; display: block; }
 .lp-main { position: relative; }
-.lp-stars .st { fill: #fff; animation: lp-twinkle var(--d, 4s) var(--dl, 0s) ease-in-out infinite; }
-.lp-stars .st.big { fill: #dff1ff; filter: drop-shadow(0 0 4px #9fd0ff); }
-.lp-stars .spk { stroke: rgba(223,241,255,.7); stroke-width: .8; animation: lp-twinkle var(--d, 5s) var(--dl, 0s) ease-in-out infinite; }
-@keyframes lp-twinkle { 0%, 100% { opacity: var(--o, .5); } 50% { opacity: .08; } }
+.lp-galaxy { position: absolute; top: -60px; left: calc(50% - 50vw); width: 100vw; height: calc(100% + 120px); pointer-events: none; z-index: 0; display: block; }
 .lp-shoot { position: absolute; top: 8%; left: 70%; width: 140px; height: 1.5px; pointer-events: none; z-index: 0; opacity: 0;
   background: linear-gradient(90deg, rgba(255,255,255,0), #fff); border-radius: 2px; transform: rotate(-20deg); animation: lp-shoot 11s 4s linear infinite; }
 .lp-shoot.s2 { top: 55%; left: 30%; animation-delay: 9.5s; animation-duration: 14s; }
 @keyframes lp-shoot { 0% { opacity: 0; transform: translate(0, 0) rotate(-20deg); } 2% { opacity: 1; }
   7% { opacity: 0; transform: translate(-340px, 124px) rotate(-20deg); } 100% { opacity: 0; transform: translate(-340px, 124px) rotate(-20deg); } }
-.lp-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; display: none; }
-.lp-links line { stroke: rgba(160,200,255,.22); stroke-width: 1.2; stroke-dasharray: 2 6; }
-.lp-links line.flow { stroke: rgba(160,220,255,.55); stroke-dasharray: .04 .96; stroke-width: 2.4; stroke-linecap: round; animation: lp-flow 5s linear infinite; }
-.lp-links line.on { stroke: rgba(180,230,255,.75); stroke-dasharray: none; stroke-width: 1.6; }
-.lp-links circle { fill: #fff; filter: drop-shadow(0 0 6px #8fd3ff); }
-@keyframes lp-flow { to { stroke-dashoffset: -1; } }
-@keyframes lp-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -9px; } }
 
 @media (min-width: 1180px) {
-  .lp-grid.sky { display: block; position: relative; height: 1010px; }
-  .lp-grid.sky .lp-links, .lp-grid.orbit .lp-links { display: block; }
-  .lp-grid.sky .lp-card { position: absolute; width: 290px; z-index: 1; gap: 10px; padding: 18px 20px 16px; border-radius: 18px; background-color: #0b1a35;
-    box-shadow: 0 0 0 1px rgba(150,200,255,.08), 0 18px 50px rgba(0,0,0,.45), 0 0 40px color-mix(in srgb, var(--acc) 18%, transparent);
-    animation: lp-rise .7s cubic-bezier(.2,.7,.2,1) both, lp-float var(--fd, 7s) var(--fdl, 0s) ease-in-out infinite;
-    animation-delay: calc(.35s + var(--i, 0) * .08s), var(--fdl, 0s); }
-  .lp-grid.sky .lp-card:hover { z-index: 5; transform: translateY(-4px) scale(1.03); box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 50%, transparent), 0 24px 60px rgba(0,0,0,.5), 0 0 60px color-mix(in srgb, var(--acc) 40%, transparent); }
-  .lp-grid.sky .lp-desc { display: none; }
-  .lp-grid.sky .lp-card h3 { font-size: 18px; }
-  .lp-grid.sky .lp-stat .v { font-size: 24px; }
-  .lp-grid.sky .lp-stat .spark { width: 112px; height: 36px; }
-  /* positions: Technical is the bright star in the middle, the rest form the ring of the constellation */
-  .lp-grid.sky .lp-card.feature { width: 360px; left: calc(50% - 180px); top: 150px; --fd: 9s; }
-  .lp-grid.sky .lp-card.feature .lp-mk:nth-child(n+11) { display: none; }
-  .lp-grid.sky .k-valuation { left: 2%; top: 40px; --fd: 7.5s; --fdl: -2s; }
-  .lp-grid.sky .k-credit { left: calc(98% - 290px); top: 10px; --fd: 8s; --fdl: -5s; }
-  .lp-grid.sky .k-fx { left: 0; top: 420px; --fd: 6.5s; --fdl: -1s; }
-  .lp-grid.sky .k-commodity { left: calc(100% - 290px); top: 380px; --fd: 7s; --fdl: -3.5s; }
-  .lp-grid.sky .k-cb { left: 17%; top: 760px; --fd: 8.5s; --fdl: -4s; }
-  .lp-grid.sky .k-funding { left: calc(83% - 290px); top: 740px; --fd: 7.8s; --fdl: -6s; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lp-stars .st, .lp-stars .spk, .lp-shoot, .lp-links line.flow { animation: none; }
-  .lp-grid.sky .lp-card { animation: none; }
-}
-body.lp-paused .lp-stars *, body.lp-paused .lp-shoot, body.lp-paused .lp-links line { animation-play-state: paused; }
-body.lp-paused .lp-grid.sky .lp-card { animation-play-state: running, paused; }   /* entrance runs, floating pauses */
-
-/* ---------- layout switcher */
-.lp-switch { position: relative; z-index: 2; display: flex; align-items: center; gap: 4px; width: max-content; margin: 0 0 18px auto; padding: 4px;
-  border-radius: 999px; background: rgba(8,20,40,.7); border: 1px solid rgba(150,200,255,.18); backdrop-filter: blur(6px); font-size: 12.5px; }
-.lp-switch span { color: #9db3d3; padding: 0 8px 0 10px; }
-.lp-switch button { all: unset; cursor: pointer; padding: 6px 14px; border-radius: 999px; color: #c9d6ea; font-weight: 600; transition: background .2s, color .2s; }
-.lp-switch button:hover { color: #fff; background: rgba(255,255,255,.06); }
-.lp-switch button[aria-pressed="true"] { background: linear-gradient(90deg, #2f7bff, #18c2aa); color: #fff; box-shadow: 0 4px 18px rgba(47,123,255,.4); }
-@media (max-width: 1179px) { .lp-switch { display: none; } }
-
-@media (min-width: 1180px) {
-  /* ---------- Honeycomb: pointy-top hexagons, 2 + 3 + 2, Technical in the centre */
-  .lp-grid.hive { display: block; position: relative; height: 870px; }
-  .lp-grid.hive .lp-card { position: absolute; width: 290px; height: 335px; padding: 54px 40px 40px; gap: 6px; border: 0; border-radius: 0; box-shadow: none;
-    justify-content: center; align-items: center; text-align: center;
-    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-    background: conic-gradient(from var(--ang), color-mix(in srgb, var(--acc) 30%, transparent), var(--acc), #fff 6%, var(--acc) 12%, color-mix(in srgb, var(--acc) 30%, transparent) 30%, color-mix(in srgb, var(--acc) 30%, transparent));
-    animation: lp-rise .7s cubic-bezier(.2,.7,.2,1) both, lp-spin 6s linear infinite; animation-delay: calc(.35s + var(--i, 0) * .08s), 0s;
-    transition: transform .3s cubic-bezier(.3,1.4,.5,1), filter .3s; }
-  .lp-grid.hive .lp-card::before { display: none; }
-  .lp-grid.hive .lp-card::after { opacity: 1; inset: 2px; padding: 0; animation: none; -webkit-mask: none; mask: none; border-radius: 0;
-    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, -200px), color-mix(in srgb, var(--acc) 22%, transparent), transparent 60%),
-      linear-gradient(160deg, #183a70 0%, #0d2147 50%, #081631 100%); }
-  .lp-grid.hive .lp-card:hover { transform: scale(1.07); z-index: 5; filter: brightness(1.12); }
-  .lp-grid.hive .lp-card-head { flex-direction: column; gap: 6px; }
-  .lp-grid.hive .lp-card h3 { font-size: 18px; }
-  .lp-grid.hive .lp-tag { font-size: 11.5px; }
-  .lp-grid.hive .lp-desc, .lp-grid.hive .lp-mkts, .lp-grid.hive .lp-card-foot { display: none; }
-  .lp-grid.hive .lp-stat { flex-direction: column; align-items: center; gap: 4px; border-top: 0; padding: 4px 0 0; margin-top: 0; }
-  .lp-grid.hive .lp-stat .v { font-size: 26px; }
-  .lp-grid.hive .lp-stat .spark { width: 130px; height: 30px; }
-  .lp-grid.hive .lp-card.feature { filter: drop-shadow(0 0 0 transparent); }
-  .lp-grid.hive .lp-card.feature::after { background: radial-gradient(260px circle at var(--mx, 50%) var(--my, -200px), rgba(47,123,255,.3), transparent 60%),
-      radial-gradient(circle at 50% 40%, #245bb0 0%, #102b5c 55%, #081631 100%); }
-  .lp-grid.hive .k-valuation  { left: calc(50% - 152px - 145px); top: 0; }
-  .lp-grid.hive .k-credit     { left: calc(50% + 152px - 145px); top: 0; }
-  .lp-grid.hive .k-fx         { left: calc(50% - 304px - 145px); top: 263px; }
-  .lp-grid.hive .k-technical  { left: calc(50% - 145px); top: 263px; }
-  .lp-grid.hive .k-commodity  { left: calc(50% + 304px - 145px); top: 263px; }
-  .lp-grid.hive .k-cb         { left: calc(50% - 152px - 145px); top: 526px; }
-  .lp-grid.hive .k-funding    { left: calc(50% + 152px - 145px); top: 526px; }
-
-  /* ---------- Solar system: Technical is the sun, the other six orbit it (positions set by landing.js) */
   .lp-grid.orbit { display: block; position: relative; height: 940px; }
-  .lp-grid.orbit .lp-links .ring { fill: none; stroke: rgba(160,200,255,.28); stroke-width: 1.2; stroke-dasharray: 3 7; }
-  .lp-grid.orbit .lp-links .ring.faint { stroke: rgba(160,200,255,.1); stroke-dasharray: none; }
-  .lp-grid.orbit .lp-card { position: absolute; width: 250px; gap: 8px; padding: 16px 18px 14px; border-radius: 20px; background-color: #0b1a35;
-    transform: scale(calc(.86 + var(--depth, .5) * .2)); filter: brightness(calc(.75 + var(--depth, .5) * .35));
-    animation: lp-fade .8s both; animation-delay: calc(.35s + var(--i, 0) * .08s); transition: filter .3s, box-shadow .3s; }
-  .lp-grid.orbit .lp-card:hover { transform: scale(1.08); filter: brightness(1.15); z-index: 30 !important; box-shadow: 0 0 50px color-mix(in srgb, var(--acc) 45%, transparent); }
+  /* planets: placed every frame with a transform only (no left/top, no filter, no transform transition) so the
+     motion stays on the compositor and does not lag behind the frame */
+  .lp-grid.orbit .lp-card { position: absolute; left: 0; top: 0; width: 250px; gap: 8px; padding: 16px 18px 14px; border-radius: 20px; background-color: #0b1a35;
+    will-change: transform, opacity; transition: border-color .3s, box-shadow .3s; animation: none; }
+  .lp-grid.orbit .lp-card:hover { box-shadow: 0 0 50px color-mix(in srgb, var(--acc) 45%, transparent); border-color: color-mix(in srgb, var(--acc) 55%, transparent); }
   .lp-grid.orbit .lp-desc, .lp-grid.orbit .lp-card-foot { display: none; }
   .lp-grid.orbit .lp-card h3 { font-size: 17px; }
   .lp-grid.orbit .lp-stat { padding-top: 10px; }
@@ -285,9 +202,10 @@ body.lp-paused .lp-grid.sky .lp-card { animation-play-state: running, paused; } 
   .lp-grid.orbit .lp-stat .spark { width: 100px; height: 32px; }
   /* the sun */
   .lp-grid.orbit .lp-card.feature { width: 330px; height: 330px; left: calc(50% - 165px); top: calc(50% - 165px); border-radius: 50%; padding: 46px 44px 40px;
-    justify-content: center; text-align: center; z-index: 8; transform: none; filter: none; border-color: rgba(255,209,102,.45);
+    justify-content: center; text-align: center; z-index: 8; will-change: auto; border-color: rgba(255,209,102,.45);
     background-image: radial-gradient(circle at 50% 38%, rgba(255,209,102,.38) 0%, rgba(47,123,255,.34) 42%, rgba(10,28,60,.95) 72%);
-    box-shadow: 0 0 60px rgba(255,190,90,.35), 0 0 140px rgba(47,123,255,.35), inset 0 0 40px rgba(255,220,150,.15); animation: lp-fade .8s .3s both, lp-sun 6s ease-in-out infinite; }
+    box-shadow: 0 0 70px rgba(255,190,90,.4), 0 0 160px rgba(47,123,255,.4), inset 0 0 40px rgba(255,220,150,.18); animation: lp-fade .8s .3s both; }
+  .lp-grid.orbit .lp-card.feature:hover { transform: scale(1.03); transition: transform .3s, box-shadow .3s; box-shadow: 0 0 90px rgba(255,190,90,.55), 0 0 200px rgba(47,123,255,.5), inset 0 0 40px rgba(255,220,150,.25); }
   .lp-grid.orbit .lp-card.feature::before { display: none; }
   .lp-grid.orbit .lp-card.feature .lp-card-head { flex-direction: column; gap: 4px; }
   .lp-grid.orbit .lp-card.feature .lp-mk:nth-child(n+6) { display: none; }
@@ -298,7 +216,5 @@ body.lp-paused .lp-grid.sky .lp-card { animation-play-state: running, paused; } 
   .lp-grid.orbit .lp-card.feature .lp-stat .v { font-size: 22px; }
   .lp-grid.orbit .lp-card.feature .lp-ic { display: none; }
 }
-@keyframes lp-sun { 0%, 100% { box-shadow: 0 0 60px rgba(255,190,90,.35), 0 0 140px rgba(47,123,255,.35), inset 0 0 40px rgba(255,220,150,.15); }
-  50% { box-shadow: 0 0 80px rgba(255,190,90,.5), 0 0 180px rgba(47,123,255,.45), inset 0 0 50px rgba(255,220,150,.25); } }
-@media (prefers-reduced-motion: reduce) { .lp-grid.hive .lp-card, .lp-grid.orbit .lp-card, .lp-grid.orbit .lp-card.feature { animation: none; } }
-body.lp-paused .lp-grid.hive .lp-card, body.lp-paused .lp-grid.orbit .lp-card.feature { animation-play-state: running, paused; }
+@media (prefers-reduced-motion: reduce) { .lp-shoot, .lp-grid.orbit .lp-card.feature { animation: none; } }
+body.lp-paused .lp-shoot { animation-play-state: paused; }
