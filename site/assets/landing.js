@@ -107,6 +107,9 @@
     let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, R = 0, stars = [], field = [];
     const mouse = { x: -1e4, y: -1e4, vx: 0, vy: 0, px: null, py: null, inside: false };
     const ARMS = 4, TILT = 0.5, ROT = -0.32;            // ellipse squash and tilt of the disc
+    // The whole disc turns as one piece (about 3.5 min a turn). Inner stars must NOT turn faster than outer ones:
+    // that winds the arms tighter every turn and after a few minutes the spiral smears into a solid disc.
+    const SPIN = 0.03;
     const cosR = Math.cos(ROT), sinR = Math.sin(ROT);
 
     function build() {
@@ -174,7 +177,7 @@
       for (let k = 0; k < ARMS; k++) {
         ctx.beginPath();
         for (let d = 0.08; d <= 1; d += 0.02) {
-          const ang = k * Math.PI * 2 / ARMS + d * 5.2 + t * 0.05 / (0.25 + d);
+          const ang = k * Math.PI * 2 / ARMS + d * 5.2 + t * SPIN;
           const ex = Math.cos(ang) * d * R, ey = Math.sin(ang) * d * R * TILT;
           const x = cx + ex * cosR - ey * sinR - pxm * 0.03, y = cy + ex * sinR + ey * cosR - pym * 0.03;
           d === 0.08 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
@@ -193,7 +196,7 @@
       {
         for (const s of stars) {
           if (s.ci !== cur) { cur = s.ci; ctx.fillStyle = `rgb(${COLORS[cur]})`; }
-          const ang = s.th + t * 0.05 / (0.25 + s.d);                       // differential rotation
+          const ang = s.th + t * SPIN + 0.04 * Math.sin(t * s.tw * 0.25 + s.ph);   // rigid turn + a small bounded sway
           const r = s.d * R, ex = Math.cos(ang) * r, ey = Math.sin(ang) * r * TILT;
           const hx = cx + ex * cosR - ey * sinR - pxm * 0.035 * s.z, hy = cy + ex * sinR + ey * cosR - pym * 0.035 * s.z;
           step(s, hx, hy, 1);
