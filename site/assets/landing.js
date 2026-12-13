@@ -111,28 +111,98 @@
   // constellation lines between the cards (only drawn when the star-map layout is active)
   const EDGES = [["valuation", "credit"], ["credit", "commodity"], ["commodity", "funding"], ["funding", "cb"], ["cb", "fx"], ["fx", "valuation"],
     ["technical", "valuation"], ["technical", "commodity"], ["technical", "cb"], ["technical", "credit"], ["technical", "fx"], ["technical", "funding"]];
-  function constellation(grid) {
+  // Three layouts for the seven topics on wide screens (narrow screens always use the grid):
+  //   sky    = star map: cards float as a constellation joined by lines
+  //   hive   = honeycomb: hexagonal cards, Technical in the middle of a ring of six
+  //   orbit  = solar system: Technical is the sun, six planets circle it slowly (pauses on hover)
+  const LAYOUTS = [["sky", "Star map"], ["hive", "Honeycomb"], ["orbit", "Solar system"]];
+  const wideScreen = () => window.matchMedia("(min-width: 1180px)").matches;
+  const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function layouts(grid) {
     const svg = document.getElementById("lp-links");
-    const draw = () => {
-      if (getComputedStyle(svg).display === "none") { svg.innerHTML = ""; return; }
+    let mode = new URLSearchParams(location.search).get("layout");
+    if (!LAYOUTS.some(l => l[0] === mode)) { try { mode = localStorage.getItem("gmtd-lp-layout"); } catch (e) {} }
+    if (!LAYOUTS.some(l => l[0] === mode)) mode = "sky";
+    let raf = 0, angle = -Math.PI / 2, paused = false, last = 0;
+
+    const centers = () => {
       const at = {};
       grid.querySelectorAll(".lp-card").forEach(c => { at[c.dataset.key] = [c.offsetLeft + c.offsetWidth / 2, c.offsetTop + c.offsetHeight / 2]; });
-      svg.setAttribute("viewBox", `0 0 ${grid.clientWidth} ${grid.clientHeight}`);
-      svg.innerHTML = EDGES.filter(([a, b]) => at[a] && at[b]).map(([a, b], i) => {
-        const [x1, y1] = at[a], [x2, y2] = at[b];
-        const ln = `x1="${x1.toFixed(0)}" y1="${y1.toFixed(0)}" x2="${x2.toFixed(0)}" y2="${y2.toFixed(0)}"`;
-        return `<line data-a="${a}" data-b="${b}" ${ln}/><line class="flow" pathLength="1" ${ln} style="animation-delay:${(-i * .7).toFixed(1)}s"/>`;
-      }).join("") + Object.values(at).map(([x, y]) => `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="2.5"/>`).join("");
+      return at;
     };
-    draw();
-    let t; window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(draw, 120); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
-    // hovering a star lights up its lines
+    const lineTag = (a, b, A, B, i) => {
+      const ln = `x1="${A[0].toFixed(0)}" y1="${A[1].toFixed(0)}" x2="${B[0].toFixed(0)}" y2="${B[1].toFixed(0)}"`;
+      return `<line data-a="${a}" data-b="${b}" ${ln}/><line class="flow" pathLength="1" ${ln} style="animation-delay:${(-i * .7).toFixed(1)}s"/>`;
+    };
+    function drawSky() {
+      const at = centers();
+      svg.setAttribute("viewBox", `0 0 ${grid.clientWidth} ${grid.clientHeight}`);
+      svg.innerHTML = EDGES.filter(([a, b]) => at[a] && at[b]).map(([a, b], i) => lineTag(a, b, at[a], at[b], i)).join("")
+        + Object.values(at).map(([x, y]) => `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="2.5"/>`).join("");
+    }
+    // solar system: place planets on an ellipse; rings and sun-to-planet beams in the SVG
+    const planets = () => [...grid.querySelectorAll(".lp-card:not(.feature)")];
+    function placeOrbit() {
+      const W = grid.clientWidth, H = grid.clientHeight, cx = W / 2, cy = H / 2;
+      const rx = Math.min(W / 2 - 150, 520), ry = H / 2 - 120, ps = planets();
+      const pos = {};
+      ps.forEach((c, i) => {
+        const t = angle + i * Math.PI * 2 / ps.length, x = cx + rx * Math.cos(t), y = cy + ry * Math.sin(t);
+        const depth = (Math.sin(t) + 1) / 2;                      // 0 = far (top), 1 = near (bottom)
+        c.style.left = `${(x - c.offsetWidth / 2).toFixed(1)}px`; c.style.top = `${(y - c.offsetHeight / 2).toFixed(1)}px`;
+        c.style.setProperty("--depth", depth.toFixed(3));
+        c.style.zIndex = String(2 + Math.round(depth * 10));
+        pos[c.dataset.key] = [x, y];
+      });
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.innerHTML = `<ellipse class="ring" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/><ellipse class="ring faint" cx="${cx}" cy="${cy}" rx="${rx * .62}" ry="${ry * .62}"/>
+        <ellipse class="ring faint" cx="${cx}" cy="${cy}" rx="${rx * 1.16}" ry="${ry * 1.12}"/>`
+        + Object.entries(pos).map(([k, P], i) => lineTag("technical", k, [cx, cy], P, i)).join("");
+    }
+    function tick(ts) {
+      if (!paused && !reduced() && last) angle += (ts - last) / 1000 * (Math.PI * 2 / 240);   // one turn in 4 minutes
+      last = ts;
+      placeOrbit();
+      raf = requestAnimationFrame(tick);
+    }
+    function clearInline() {
+      grid.querySelectorAll(".lp-card").forEach(c => { c.style.left = c.style.top = c.style.zIndex = ""; c.style.removeProperty("--depth"); });
+    }
+    function apply() {
+      cancelAnimationFrame(raf); raf = 0; last = 0;
+      grid.classList.remove("sky", "hive", "orbit");
+      grid.classList.add(mode);
+      clearInline();
+      svg.innerHTML = "";
+      if (!wideScreen()) return;
+      if (mode === "sky") drawSky();
+      else if (mode === "orbit") raf = requestAnimationFrame(tick);
+    }
+
+    // switcher above the cards
+    const sw = document.createElement("div");
+    sw.className = "lp-switch";
+    sw.innerHTML = `<span>รูปแบบ</span>` + LAYOUTS.map(([k, t]) => `<button type="button" data-l="${k}" aria-pressed="${k === mode}">${t}</button>`).join("");
+    grid.before(sw);
+    sw.onclick = e => {
+      const btn = e.target.closest("button"); if (!btn) return;
+      mode = btn.dataset.l;
+      try { localStorage.setItem("gmtd-lp-layout", mode); } catch (err) {}
+      sw.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === btn));
+      apply();
+    };
+
+    apply();
+    let t; window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(apply, 120); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (mode === "sky" && wideScreen()) drawSky(); });
+    // hover: light up a card's lines; the solar system stops turning so a planet is easy to click
     grid.addEventListener("pointerover", ev => {
       const c = ev.target.closest(".lp-card"), k = c && c.dataset.key;
+      paused = !!c;
       svg.querySelectorAll("line:not(.flow)").forEach(l => l.classList.toggle("on", !!k && (l.dataset.a === k || l.dataset.b === k)));
     });
-    grid.addEventListener("pointerleave", () => svg.querySelectorAll("line.on").forEach(l => l.classList.remove("on")));
+    grid.addEventListener("pointerleave", () => { paused = false; svg.querySelectorAll("line.on").forEach(l => l.classList.remove("on")); });
+    document.addEventListener("visibilitychange", () => { if (mode === "orbit" && wideScreen()) { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { last = 0; raf = requestAnimationFrame(tick); } } });
   }
 
   async function init() {
@@ -205,10 +275,9 @@
       desc: "SOFR, EFFR, facility ของ Fed, มาตรวัดความตึงตัว, เงินสำรองธนาคาร และ net liquidity", stat: st });
 
     const grid = document.getElementById("lp-grid");
-    grid.classList.add("sky");
     grid.innerHTML = `<svg class="lp-links" id="lp-links" aria-hidden="true"></svg>` + cards.map(card).join("");
     starField();
-    constellation(grid);
+    layouts(grid);
     // sparklines draw themselves in (CSS animates the dash over a normalised path length)
     grid.querySelectorAll(".spark .sl").forEach(p => p.setAttribute("pathLength", "1"));
     // soft spotlight that follows the pointer on each card
