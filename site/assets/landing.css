@@ -144,12 +144,17 @@ body.lp-paused .lp-card::after, body.lp-paused .live-dot { animation-play-state:
 .lp-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 0; opacity: 0; transition: opacity .3s;
   background: conic-gradient(from var(--ang), transparent 0 55%, var(--acc) 75%, #fff 80%, var(--acc) 85%, transparent 100%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: lp-spin 4s linear infinite; }
-.lp-card > * { position: relative; z-index: 1; }
-.lp-card > .lp-card-link { position: absolute; z-index: 1; }
+/* the whole card is one link: the invisible link sits on top of everything; content ignores the pointer,
+   except the links inside the card (Chart Pack, Sectors, market rows), which sit above the card link */
+.lp-card > * { position: relative; z-index: 1; pointer-events: none; }
+.lp-card > .lp-card-link { position: absolute; inset: 0; z-index: 2; pointer-events: auto; }
+.lp-card .lp-sub, .lp-card .lp-mk { position: relative; z-index: 3; pointer-events: auto; }
+.lp-card .lp-mkts, .lp-card .lp-card-foot { z-index: 3; }
 .lp-card { background-image: radial-gradient(420px circle at var(--mx, -500px) var(--my, -500px), color-mix(in srgb, var(--acc) 16%, transparent), transparent 60%),
   linear-gradient(155deg, rgba(34,74,138,.58) 0%, rgba(14,32,62,.66) 55%, rgba(8,20,40,.74) 100%); }
 .lp-card.feature { background-image: radial-gradient(520px circle at var(--mx, -500px) var(--my, -500px), color-mix(in srgb, var(--acc) 18%, transparent), transparent 60%),
   linear-gradient(165deg, rgba(47,123,255,.42) 0%, rgba(20,48,98,.62) 38%, rgba(8,20,40,.78) 100%); }
+.lp-card { background-color: #0b1a35; }   /* solid base under the glass gradient: stars and lines never show through */
 .lp-card:hover::after { opacity: 1; }
 .lp-card:hover { transform: translateY(-4px); }
 .lp-card .lp-ic { transition: transform .35s cubic-bezier(.3,1.6,.5,1), box-shadow .35s; }
@@ -171,3 +176,52 @@ body.lp-paused .lp-card::after, body.lp-paused .live-dot { animation-play-state:
   .lp-hero::after, .lp-eyebrow, .lp-hero h1, .lp-hero h1 span, .lp-bg .cd, .lp-bg .cd.live rect, .lp-bg .lp-ema, .lp-bg .lp-lastdot, .lp-bg .lp-emalab, .lp-bg .lp-lastln, .lp-bg .lp-lastlab, .landing .live-dot, .lp-card, .lp-card::after,
   .lp-card .spark .sl, .lp-card .spark .sa, .lp-card .spark circle { animation: none; }
 }
+
+/* ---------- Star map (wide screens): the seven topics as a constellation on a night sky */
+.lp-sky { position: relative; }
+.lp-stars { position: absolute; inset: -40px -24px; width: calc(100% + 48px); height: calc(100% + 80px); pointer-events: none; z-index: 0; overflow: visible; }
+.lp-stars .st { fill: #fff; animation: lp-twinkle var(--d, 4s) var(--dl, 0s) ease-in-out infinite; }
+.lp-stars .st.big { fill: #dff1ff; filter: drop-shadow(0 0 4px #9fd0ff); }
+.lp-stars .spk { stroke: rgba(223,241,255,.7); stroke-width: .8; animation: lp-twinkle var(--d, 5s) var(--dl, 0s) ease-in-out infinite; }
+@keyframes lp-twinkle { 0%, 100% { opacity: var(--o, .5); } 50% { opacity: .08; } }
+.lp-shoot { position: absolute; top: 8%; left: 70%; width: 140px; height: 1.5px; pointer-events: none; z-index: 0; opacity: 0;
+  background: linear-gradient(90deg, rgba(255,255,255,0), #fff); border-radius: 2px; transform: rotate(-20deg); animation: lp-shoot 11s 4s linear infinite; }
+.lp-shoot.s2 { top: 55%; left: 30%; animation-delay: 9.5s; animation-duration: 14s; }
+@keyframes lp-shoot { 0% { opacity: 0; transform: translate(0, 0) rotate(-20deg); } 2% { opacity: 1; }
+  7% { opacity: 0; transform: translate(-340px, 124px) rotate(-20deg); } 100% { opacity: 0; transform: translate(-340px, 124px) rotate(-20deg); } }
+.lp-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; display: none; }
+.lp-links line { stroke: rgba(160,200,255,.22); stroke-width: 1.2; stroke-dasharray: 2 6; }
+.lp-links line.flow { stroke: rgba(160,220,255,.55); stroke-dasharray: .04 .96; stroke-width: 2.4; stroke-linecap: round; animation: lp-flow 5s linear infinite; }
+.lp-links line.on { stroke: rgba(180,230,255,.75); stroke-dasharray: none; stroke-width: 1.6; }
+.lp-links circle { fill: #fff; filter: drop-shadow(0 0 6px #8fd3ff); }
+@keyframes lp-flow { to { stroke-dashoffset: -1; } }
+@keyframes lp-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -9px; } }
+
+@media (min-width: 1180px) {
+  .lp-grid.sky { display: block; position: relative; height: 1010px; }
+  .lp-grid.sky .lp-links { display: block; }
+  .lp-grid.sky .lp-card { position: absolute; width: 290px; z-index: 1; gap: 10px; padding: 18px 20px 16px; border-radius: 18px; background-color: #0b1a35;
+    box-shadow: 0 0 0 1px rgba(150,200,255,.08), 0 18px 50px rgba(0,0,0,.45), 0 0 40px color-mix(in srgb, var(--acc) 18%, transparent);
+    animation: lp-rise .7s cubic-bezier(.2,.7,.2,1) both, lp-float var(--fd, 7s) var(--fdl, 0s) ease-in-out infinite;
+    animation-delay: calc(.35s + var(--i, 0) * .08s), var(--fdl, 0s); }
+  .lp-grid.sky .lp-card:hover { z-index: 5; transform: translateY(-4px) scale(1.03); box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 50%, transparent), 0 24px 60px rgba(0,0,0,.5), 0 0 60px color-mix(in srgb, var(--acc) 40%, transparent); }
+  .lp-grid.sky .lp-desc { display: none; }
+  .lp-grid.sky .lp-card h3 { font-size: 18px; }
+  .lp-grid.sky .lp-stat .v { font-size: 24px; }
+  .lp-grid.sky .lp-stat .spark { width: 112px; height: 36px; }
+  /* positions: Technical is the bright star in the middle, the rest form the ring of the constellation */
+  .lp-grid.sky .lp-card.feature { width: 360px; left: calc(50% - 180px); top: 150px; --fd: 9s; }
+  .lp-grid.sky .lp-card.feature .lp-mk:nth-child(n+11) { display: none; }
+  .lp-grid.sky .k-valuation { left: 2%; top: 40px; --fd: 7.5s; --fdl: -2s; }
+  .lp-grid.sky .k-credit { left: calc(98% - 290px); top: 10px; --fd: 8s; --fdl: -5s; }
+  .lp-grid.sky .k-fx { left: 0; top: 420px; --fd: 6.5s; --fdl: -1s; }
+  .lp-grid.sky .k-commodity { left: calc(100% - 290px); top: 380px; --fd: 7s; --fdl: -3.5s; }
+  .lp-grid.sky .k-cb { left: 17%; top: 760px; --fd: 8.5s; --fdl: -4s; }
+  .lp-grid.sky .k-funding { left: calc(83% - 290px); top: 740px; --fd: 7.8s; --fdl: -6s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-stars .st, .lp-stars .spk, .lp-shoot, .lp-links line.flow { animation: none; }
+  .lp-grid.sky .lp-card { animation: none; }
+}
+body.lp-paused .lp-stars *, body.lp-paused .lp-shoot, body.lp-paused .lp-links line { animation-play-state: paused; }
+body.lp-paused .lp-grid.sky .lp-card { animation-play-state: running, paused; }   /* entrance runs, floating pauses */

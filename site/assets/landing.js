@@ -79,7 +79,7 @@
   }
 
   function card(o, i) {
-    return `<article class="lp-card${o.feature ? " feature" : ""}" style="--acc:${o.acc}; --i:${i}">
+    return `<article class="lp-card k-${o.key}${o.feature ? " feature" : ""}" data-key="${o.key}" style="--acc:${o.acc}; --i:${i}">
       <a class="lp-card-link" href="${o.href}" aria-label="เปิดหน้า ${esc(o.title)}"></a>
       <div class="lp-card-head">${icon(o.key)}<div><h3>${o.title}</h3><p class="lp-tag">${o.tag}</p></div></div>
       <p class="lp-desc">${o.desc}</p>
@@ -87,6 +87,52 @@
       <div class="lp-stat">${o.stat ? `<div><div class="k">${o.stat.k}</div><div class="v">${o.stat.v}</div><div class="d ${o.stat.dir || ""}">${o.stat.d || ""}</div></div>${o.stat.spark || ""}` : `<div class="muted">ข้อมูลยังไม่พร้อม</div>`}</div>
       <div class="lp-card-foot"><span class="lp-open">เปิดหน้า →</span>${(o.subs || []).map(([h, t]) => `<a class="lp-sub" href="${h}">${t}</a>`).join("")}</div>
     </article>`;
+  }
+
+  // night sky behind the topics: twinkling stars (fixed seed so the sky looks the same every visit)
+  function starField() {
+    const sec = document.getElementById("topics");
+    if (!sec || sec.querySelector(".lp-stars")) return;
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const W = 1400, H = 1100, g = [];
+    for (let i = 0; i < 170; i++) {
+      const big = rnd() < .08, r = big ? 1.4 + rnd() : .4 + rnd() * .9;
+      const x = (rnd() * W).toFixed(1), y = (rnd() * H).toFixed(1);
+      const st = `--d:${(2.5 + rnd() * 5).toFixed(1)}s; --dl:${(-rnd() * 6).toFixed(1)}s; --o:${(.25 + rnd() * .6).toFixed(2)}`;
+      g.push(`<circle class="st${big ? " big" : ""}" cx="${x}" cy="${y}" r="${r.toFixed(2)}" style="${st}"/>`);
+      if (big && rnd() < .6) g.push(`<path class="spk" d="M${x - 6} ${y}h12M${x} ${y - 6}v12" style="${st}"/>`);
+    }
+    sec.classList.add("lp-sky");
+    sec.insertAdjacentHTML("afterbegin", `<svg class="lp-stars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g.join("")}</svg>
+      <span class="lp-shoot"></span><span class="lp-shoot s2"></span>`);
+  }
+
+  // constellation lines between the cards (only drawn when the star-map layout is active)
+  const EDGES = [["valuation", "credit"], ["credit", "commodity"], ["commodity", "funding"], ["funding", "cb"], ["cb", "fx"], ["fx", "valuation"],
+    ["technical", "valuation"], ["technical", "commodity"], ["technical", "cb"], ["technical", "credit"], ["technical", "fx"], ["technical", "funding"]];
+  function constellation(grid) {
+    const svg = document.getElementById("lp-links");
+    const draw = () => {
+      if (getComputedStyle(svg).display === "none") { svg.innerHTML = ""; return; }
+      const at = {};
+      grid.querySelectorAll(".lp-card").forEach(c => { at[c.dataset.key] = [c.offsetLeft + c.offsetWidth / 2, c.offsetTop + c.offsetHeight / 2]; });
+      svg.setAttribute("viewBox", `0 0 ${grid.clientWidth} ${grid.clientHeight}`);
+      svg.innerHTML = EDGES.filter(([a, b]) => at[a] && at[b]).map(([a, b], i) => {
+        const [x1, y1] = at[a], [x2, y2] = at[b];
+        const ln = `x1="${x1.toFixed(0)}" y1="${y1.toFixed(0)}" x2="${x2.toFixed(0)}" y2="${y2.toFixed(0)}"`;
+        return `<line data-a="${a}" data-b="${b}" ${ln}/><line class="flow" pathLength="1" ${ln} style="animation-delay:${(-i * .7).toFixed(1)}s"/>`;
+      }).join("") + Object.values(at).map(([x, y]) => `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="2.5"/>`).join("");
+    };
+    draw();
+    let t; window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(draw, 120); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+    // hovering a star lights up its lines
+    grid.addEventListener("pointerover", ev => {
+      const c = ev.target.closest(".lp-card"), k = c && c.dataset.key;
+      svg.querySelectorAll("line:not(.flow)").forEach(l => l.classList.toggle("on", !!k && (l.dataset.a === k || l.dataset.b === k)));
+    });
+    grid.addEventListener("pointerleave", () => svg.querySelectorAll("line.on").forEach(l => l.classList.remove("on")));
   }
 
   async function init() {
@@ -159,7 +205,10 @@
       desc: "SOFR, EFFR, facility ของ Fed, มาตรวัดความตึงตัว, เงินสำรองธนาคาร และ net liquidity", stat: st });
 
     const grid = document.getElementById("lp-grid");
-    grid.innerHTML = cards.map(card).join("");
+    grid.classList.add("sky");
+    grid.innerHTML = `<svg class="lp-links" id="lp-links" aria-hidden="true"></svg>` + cards.map(card).join("");
+    starField();
+    constellation(grid);
     // sparklines draw themselves in (CSS animates the dash over a normalised path length)
     grid.querySelectorAll(".spark .sl").forEach(p => p.setAttribute("pathLength", "1"));
     // soft spotlight that follows the pointer on each card
