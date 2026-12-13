@@ -130,3 +130,14 @@ COMMODITIES = [
 COMMODITY_INDEX = ("DBC", "Invesco DB Commodity Index ETF", "DBC", "AMEX")
 COMMODITY_BARS = 4000          # ~16 years for seasonality and long ratios; chart files keep N_BARS
 COMMODITY_GROUP = "สินค้าโภคภัณฑ์"
+# When each commodity's daily bar is final (exchange time zone, a few minutes after the close).
+# Taken from the session TradingView reports for each symbol.
+for _cid, _tz_close in {
+    "WTI": ("America/New_York", "17:00"), "NATGAS": ("America/New_York", "17:00"), "RBOB": ("America/New_York", "17:00"),
+    "ULSD": ("America/New_York", "17:00"), "HG": ("America/New_York", "17:00"), "ALI": ("America/New_York", "17:00"),
+    "XAGUSD": ("America/New_York", "17:00"), "XPTUSD": ("America/New_York", "17:00"), "BRN": ("Europe/London", "23:00"),
+    "WHEAT": ("America/Chicago", "13:25"), "CORN": ("America/Chicago", "13:25"), "SOY": ("America/Chicago", "13:25"),
+    "SUGAR": ("America/New_York", "13:05"), "COFFEE": ("America/New_York", "13:35"), "RUBBER": ("Asia/Singapore", "18:05"),
+    "DBC": ("America/New_York", "16:05"),
+}.items():
+    SESSION_CLOSE.setdefault(_cid, _tz_close)

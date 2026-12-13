@@ -33,7 +33,7 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config as C  # noqa: E402
-from build_data import (ema, fetch, normalize, quadrant_of, rrg, rsi, trend_of,  # noqa: E402
+from build_data import (bar_status, ema, normalize, quadrant_of, rrg, rsi, trend_of,  # noqa: E402
                         write_asset, write_bars_only)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,6 +89,12 @@ def write_closes(aid, name, source, close):
 
 
 # ------------------------------------------------------------------ fetching
+def clip_future(df):
+    """Drop bars dated after today (run time zone): over a weekend TradingView can return a
+    placeholder bar for the next session (seen on ICE Brent on a Sunday)."""
+    return df[df.index <= pd.Timestamp(date.today())]
+
+
 def get_bars(tv, sym, ex, n, fallback_id):
     """Fresh bars from TradingView, else the previous file. Returns (df, fresh?)."""
     from tvDatafeed import Interval
@@ -104,7 +110,7 @@ def get_bars(tv, sym, ex, n, fallback_id):
         time.sleep(2 * attempt)
     time.sleep(0.5)   # polite pause between symbols
     if df is not None and len(df):
-        out = normalize(df)
+        out = clip_future(normalize(df))
         log.info("OK   %-8s %s:%s %d bars, last %s", fallback_id, ex, sym, len(out), out.index[-1].date())
         return out, True
     prev = load_file(fallback_id) if fallback_id else None
@@ -138,7 +144,7 @@ def get_backadjusted(tv, sym, ex, n):
             df = tv._TvDatafeed__create_df(raw, f"{ex}:{sym}")
             if df is not None and len(df):
                 time.sleep(0.5)
-                return normalize(df)["close"]
+                return clip_future(normalize(df))["close"]
         except Exception as e:  # noqa: BLE001
             log.warning("%s:%s back-adjusted attempt %d raised %s", ex, sym, attempt, e)
         time.sleep(2 * attempt)
@@ -252,7 +258,7 @@ def build():
     prev_rows = {r["id"]: r for r in prev.get("rows", [])}
     now_utc = datetime.now(timezone.utc)
 
-    price, f1, f2, adj, fresh, long_ok, rolls = {}, {}, {}, {}, 0, {}, {}
+    price, f1, f2, adj, fresh, long_ok, rolls, status = {}, {}, {}, {}, 0, {}, {}, {}
     for cid, th, en, grp, sym, ex, fut, unit, _cot in C.COMMODITIES:
         own = cid not in OWNED_ELSEWHERE
         df, ok = get_bars(tv, sym, ex, C.COMMODITY_BARS, cid)
@@ -260,6 +266,13 @@ def build():
             continue
         fresh += ok
         price[cid] = df
+        # intraday = fetched before this bar's session close (same rule as build_data.py)
+        status[cid] = bar_status(cid, df.index[-1], datetime.now(timezone.utc) if ok else None)
+        if not own and cid in OWNED_ELSEWHERE:   # e.g. XAUUSD: build_data.py's file knows its status
+            prev_file = ASSETS / f"{cid}.json"
+            if prev_file.exists():
+                meta = json.loads(prev_file.read_text(encoding="utf-8"))
+                status[cid] = (bool(meta.get("intraday")), meta.get("asOf"))
         long_ok[cid] = ok and len(df) > 2500
         s1, s2, fex = fut
         if s1 == sym:
@@ -290,7 +303,7 @@ def build():
             close = df["close"]
             tr = trend_of(float(close.iloc[-1]), float(ema(close, C.EMA_FAST).iloc[-1]), float(ema(close, C.EMA_SLOW).iloc[-1]))
             write_asset(cid, th, C.COMMODITY_GROUP, "other", f"{ex}:{sym}", df.iloc[-C.N_BARS:], tr, None, None,
-                        False, now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"))
+                        *status[cid])
     if fresh == 0:
         raise RuntimeError("no commodity could be fetched")
     log.info("roll days detected: %s", rolls)
@@ -357,7 +370,7 @@ def build():
             "pos52": rnd(100 * (c.iloc[-1] - lo52) / (hi52 - lo52), 1) if hi52 > lo52 else None,
             "vol20": rnd(vol.iloc[-1], 1), "volPct": pctile(vh.iloc[:-1], vh.iloc[-1]),
             "spark": [sig(v, 5) for v in c.iloc[-63:]],
-            "chart": cid,
+            "chart": cid, "intraday": status.get(cid, (False, None))[0],
             "cot": cot_out.get(cid), "cotNote": None if cot_code else ("CFTC ไม่รายงาน" if cid != "ALI" else "ไม่มีสัญญาหลักใน CFTC"),
         }
         if cid in f1 and cid in f2:

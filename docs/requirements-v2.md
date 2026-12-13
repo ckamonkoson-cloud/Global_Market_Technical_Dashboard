@@ -569,7 +569,7 @@ Strategy glossary (หุบ)
   - hero พร้อมเส้นราคา S&P 500 จริงเป็นพื้นหลัง และแถบราคาสินทรัพย์หลัก 12 ตัว (คลิกไปกราฟเทคนิค)
   - การ์ด 6 หัวข้อ แต่ละใบมีตัวเลขสดจากไฟล์ข้อมูลของหน้านั้น: Risk gauge, S&P 500 P/E, HY spread, broad dollar, Fed funds, SOFR (ภายหลังเพิ่ม Commodities เป็น 7 หัวข้อ ดูข้อ 24)
 - **Technical Dashboard ย้ายเป็น `technical.html`** ลิงก์ Chart Pack (`pack.html`) ยังอยู่ใต้หน้านี้; ปุ่มกลับของ `chart.html` และ `pack.html` ชี้ไปที่ `technical.html`
-- **แถบหัวข้อ (site bar)** ด้านบนทุกหน้ายกเว้น landing และ Chart Pack: Technical · Valuation · Credit · FX · Central banks · Funding, ไฮไลต์หน้าปัจจุบัน (สร้างใน `common.js` จาก `SITE_TOPICS`)
+- **แถบหัวข้อ (site bar)** ด้านบนทุกหน้ายกเว้น landing และ Chart Pack: Technical · Valuation · Credit · FX · Commodities · Central banks · Funding, ไฮไลต์หน้าปัจจุบัน (สร้างใน `common.js` จาก `SITE_TOPICS`)
 - ลิงก์ "← Technical Dashboard" ในเมนูของหน้าหัวข้ออื่นถูกเอาออก เพราะแถบหัวข้อทำหน้าที่แทน
 - landing มีแค่หัวเรื่อง "Global Markets Desk / ศูนย์รวมข้อมูลตลาดการเงินโลก" (ผู้ใช้เลือก เพราะเว็บมีหลายหน้า คำว่า "ในหน้าเดียว" จึงไม่ตรง) กับการ์ด 6 หัวข้อ (ตามที่ผู้ใช้ขอ ไม่มีคำโปรย ปุ่ม แถบราคา หรือส่วนอธิบาย)
 - **ธีมของ landing ใช้กับทุกหน้าบนจอ:** พื้นกรมท่าเข้มเน้นไล่ gradient (พื้น `#0d2244` → `#050d1a` พร้อมแสงเรืองฟ้า เขียวน้ำทะเล และม่วง; การ์ดโปร่งแสงไล่สีทแยงจากน้ำเงินไปกรมท่า; masthead ไล่จาก `#154488` ไป `#081a38`) เป็นค่าเริ่มต้นเสมอ (ไม่ขึ้นกับการตั้งค่าโหมดมืดของเครื่อง) masthead ใช้ gradient และตารางเส้นแบบเดียวกับ landing · ตอนพิมพ์/Export PDF ยังเป็นพื้นขาว และ Chart Pack (`pack.html`) ล็อกเป็นธีมสว่าง (`data-theme="light"`) เพราะเป็นเอกสารสำหรับพิมพ์

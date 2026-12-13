@@ -80,7 +80,7 @@
     for (const g of D.groups) {
       const rows = D.rows.filter(r => r.group === g.id); if (!rows.length) continue;
       body += `<tr class="grp"><td colspan="12">${esc(g.th)}</td></tr>`;
-      body += rows.map(r => `<tr data-id="${r.id}"><td class="nm"><a href="chart.html?s=${encodeURIComponent(r.chart)}">${nm(r)}</a> <span class="muted">${esc(r.en)}</span>${r.stale ? ` <span class="tag warm">ข้อมูลเก่า</span>` : ""}</td>
+      body += rows.map(r => `<tr data-id="${r.id}"><td class="nm"><a href="chart.html?s=${encodeURIComponent(r.chart)}">${nm(r)}</a> <span class="muted">${esc(r.en)}</span>${r.stale ? ` <span class="tag warm">ข้อมูลเก่า</span>` : ""}${r.intraday ? ` <span class="tag warm" title="ดึงข้อมูลก่อนตลาดปิด ราคานี้ยังไม่ใช่ราคาปิด">ระหว่างวัน</span>` : ""}</td>
         <td class="num"><b>${px(r.last)}</b> <span class="muted unit">${esc(r.unit)}</span></td>
         ${["1d", "1m", "ytd", "1y"].map(k => `<td class="num"><span class="${dirOf(r.chg[k])}">${pc(r.chg[k])}</span></td>`).join("")}
         <td>${trendChip(r.trend)}</td><td class="num">${r.rsi.toFixed(0)}${rsiTag(r.rsi)}</td>
@@ -278,7 +278,7 @@
       + ` · correlation 52 สัปดาห์: ทองกับดอกเบี้ยแท้จริง <b>${sg(G.corrRyLast, 2)}</b> ทองกับดอลลาร์ <b>${sg(G.corrUsdLast, 2)}</b> (ติดลบ = สวนทางตามตำรา)`
       + `<br>สมการช่วง ${G.oldFrom.slice(0, 4)}–${G.oldTo.slice(0, 4)}: ดอกเบี้ยแท้จริง +1 pp → ทอง ${sg(G.oldBRy, 0, "%")} · ถ้าความสัมพันธ์แบบเดิมยังใช้ได้ ราคาทองวันนี้ควรอยู่ราว <b>$${G.oldNow.toLocaleString("en-US")}</b> เทียบราคาจริง $${g.toLocaleString("en-US", { maximumFractionDigits: 0 })}`
       + ` · สมการ 3 ปีล่าสุด: +1 pp → ทอง ${sg(G.bRy, 0, "%")} (R² ${G.r2.toFixed(2)}) ราคาจริงสูงกว่าที่สมการนี้อธิบาย ${sg(G.resid, 1, "%")}`
-      + (G.bRy > 0 && G.oldBRy < 0 ? ` · <b>ความสัมพันธ์กลับทิศ:</b> ช่วงหลังทองขึ้นพร้อมดอกเบี้ยแท้จริง แรงซื้อจากธนาคารกลางและความเสี่ยงอื่นจึงอธิบายราคาได้มากกว่าดอกเบี้ย` : "");
+      + (G.bRy > 0 && G.oldBRy < 0 ? ` · <b>ความสัมพันธ์กลับทิศ:</b> ช่วงหลังทองขึ้นพร้อมดอกเบี้ยแท้จริง ราคาทองจึงขึ้นกับปัจจัยอื่นนอกจากดอกเบี้ยแท้จริงและดอลลาร์มากกว่าในอดีต` : "");
   }
 
   // ------------------------------------------------------------------ seasonality
