@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commodity Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css?v=20261213q">
+</head>
+<body class="val-page credit-page fx-page cmd-page">
+<header class="masthead">
+  <div class="mast-inner">
+    <div class="brand">
+      <span class="eyebrow">Global Markets · Commodities</span>
+      <h1>Commodity Monitor</h1>
+    </div>
+    <div class="mast-meta">
+      <div><span class="live-dot"></span><span id="asof">กำลังโหลดข้อมูล…</span></div>
+      <div>พลังงาน โลหะ และสินค้าเกษตร 16 รายการ · เทรนด์ · โครงสร้างราคาล่วงหน้า · สถานะกองทุน · ทองคำในราคาไทย</div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="ไปยังส่วนต่างๆ">
+  <div class="secnav-inner">
+    <a href="#today">ภาพรวม</a>
+    <a href="#board">ราคาและเทรนด์</a>
+    <a href="#returns">ผลตอบแทนและ RRG</a>
+    <a href="#curve">Contango / Backwardation</a>
+    <a href="#ratios">อัตราส่วนสำคัญ</a>
+    <a href="#cot">สถานะกองทุน (COT)</a>
+    <a href="#gold">ทองคำกับปัจจัย</a>
+    <a href="#season">ฤดูกาล</a>
+    <a href="#thai">ทองคำไทย</a>
+    <a href="#method">วิธีอ่าน</a>
+  </div>
+</nav>
+<div class="wrap">
+  <section class="card anchor" id="today">
+    <div class="card-head">
+      <div><h2>ภาพรวม</h2></div>
+      <p class="sub" id="today-src"></p>
+    </div>
+    <div class="ctiles" id="tiles"></div>
+    <p class="credit-lead" id="lead"></p>
+  </section>
+
+  <section class="card anchor" id="board">
+    <div class="card-head">
+      <div>
+        <h2>ราคาและเทรนด์</h2>
+        <p class="sub">ราคาสัญญาเดือนใกล้ (ทองคำ เงิน แพลทินัมใช้ราคา spot) · เกณฑ์เทรนด์เดียวกับหน้า Technical · คลิกชื่อเพื่อเปิดกราฟพร้อมแนวรับแนวต้าน · ชี้ที่แถวเพื่อดูรายละเอียด</p>
+      </div>
+    </div>
+    <div class="scroll-x"><table class="sum ctable tech" id="t-board"></table></div>
+    <p class="muted note">1 วัน = การเปลี่ยนแปลงของสัญญาเดียวกัน (วันเปลี่ยนสัญญาไม่นับส่วนต่างระหว่างสัญญา) · ช่วงอื่นเทียบราคาสัญญาเดือนใกล้ตามที่ข่าวรายงาน · ห่าง EMA200 (σ) ±2σ ขึ้นไป = ยืดมาก · ความผันผวน 20 วันต่อปี เทียบช่วง ~4 ปี</p>
+  </section>
+
+  <div class="credit-pair">
+    <section class="card anchor" id="returns">
+      <div class="card-head">
+        <div>
+          <h2>ผลตอบแทน</h2>
+          <p class="sub">% เปลี่ยนแปลงของราคา · กดหัวคอลัมน์เพื่อเรียง</p>
+        </div>
+      </div>
+      <div class="scroll-x"><table class="sum ctable strength" id="t-returns"></table></div>
+    </section>
+
+    <section class="card anchor" id="rrg">
+      <div class="card-head">
+        <div>
+          <h2>RRG สินค้าโภคภัณฑ์</h2>
+          <p class="sub">เทียบตะกร้าถ่วงเท่ากันทั้ง 16 รายการ รายสัปดาห์ · หาง 8 สัปดาห์ · ใช้ผลตอบแทนที่ตัดช่องว่างการเปลี่ยนสัญญาแล้ว</p>
+        </div>
+        <div class="seg" id="rrg-group" role="group" aria-label="กลุ่ม"></div>
+      </div>
+      <div class="cchart fxrrg" id="ch-rrg"></div>
+    </section>
+  </div>
+
+  <section class="card anchor" id="curve">
+    <div class="card-head">
+      <div>
+        <h2>โครงสร้างราคาล่วงหน้า: Contango / Backwardation</h2>
+        <p class="sub">ส่วนต่างสัญญาเดือนใกล้เทียบสัญญาถัดไป · <b>บวก = backwardation</b> (ของใกล้แพงกว่า = ตึงตัวตอนนี้) · <b>ลบ = contango</b> (ของล้น หรือแค่ต้นทุนเก็บรักษาและดอกเบี้ย) · ระยะห่างระหว่างสองสัญญาไม่เท่ากันในแต่ละตัว จึงควรเทียบกับประวัติของตัวเอง</p>
+      </div>
+    </div>
+    <div class="scroll-x"><table class="sum ctable" id="t-curve"></table></div>
+    <div class="charts-head">
+      <h3>ส่วนต่างย้อนหลัง 3 ปี <span class="muted">· รายสัปดาห์ · % (สัญญาใกล้ ÷ สัญญาถัดไป − 1)</span></h3>
+      <select class="pick" id="curve-pick" aria-label="เลือกสินค้า"></select>
+    </div>
+    <div class="cchart" id="ch-curve"></div>
+  </section>
+
+  <section class="card anchor" id="ratios">
+    <div class="card-head">
+      <div>
+        <h2>อัตราส่วนสำคัญ</h2>
+        <p class="sub">รายสัปดาห์ 10 ปี · เส้นประ = ค่าเฉลี่ย 10 ปี · เปอร์เซ็นไทล์ = วันนี้สูงกว่ากี่ % ของสัปดาห์ใน 10 ปี</p>
+      </div>
+    </div>
+    <div class="multiples ratios" id="multiples"></div>
+  </section>
+
+  <section class="card anchor" id="cot">
+    <div class="card-head">
+      <div>
+        <h2>สถานะของกองทุน (CFTC Commitments of Traders)</h2>
+        <p class="sub" id="cot-sub">Managed money (กองทุนเก็งกำไร) สถานะซื้อสุทธิเป็น % ของ open interest · เปอร์เซ็นไทล์เทียบ 3 ปี · ใกล้ 0% หรือ 100% = สุดขั้ว มักใกล้จุดกลับตัว</p>
+      </div>
+    </div>
+    <div class="scroll-x"><table class="sum ctable" id="t-cot"></table></div>
+    <div class="charts-head">
+      <h3>สถานะซื้อสุทธิย้อนหลัง 3 ปี <span class="muted">· % ของ open interest · รายสัปดาห์</span></h3>
+      <select class="pick" id="cot-pick" aria-label="เลือกสินค้า"></select>
+    </div>
+    <div class="cchart" id="ch-cot"></div>
+  </section>
+
+  <section class="card anchor" id="gold">
+    <div class="card-head">
+      <div>
+        <h2>ทองคำกับดอกเบี้ยแท้จริงและดอลลาร์</h2>
+        <p class="sub">ดอกเบี้ยแท้จริง = yield พันธบัตร TIPS 10 ปีของสหรัฐฯ · ในอดีตทองคำมักลงเมื่อดอกเบี้ยแท้จริงหรือดอลลาร์ขึ้น</p>
+      </div>
+    </div>
+    <p class="credit-lead" id="gold-lead"></p>
+    <div class="credit-pair inner2">
+      <div><h3 class="mini-h">ราคาทองคำ <span class="muted">($/oz · รายสัปดาห์ 10 ปี)</span></h3><div class="cchart" id="ch-gold"></div></div>
+      <div><h3 class="mini-h">ดอกเบี้ยแท้จริง 10 ปี <span class="muted">(% · TIPS)</span></h3><div class="cchart" id="ch-ry"></div></div>
+      <div><h3 class="mini-h">Correlation 52 สัปดาห์ของการเปลี่ยนแปลงรายสัปดาห์</h3><div class="cchart" id="ch-gcorr"></div></div>
+      <div><h3 class="mini-h">ราคาจริงเทียบราคาที่ปัจจัยอธิบายได้ <span class="muted" id="fit-note"></span></h3><div class="cchart" id="ch-gfit"></div></div>
+    </div>
+  </section>
+
+  <section class="card anchor" id="season">
+    <div class="card-head">
+      <div>
+        <h2>ฤดูกาล</h2>
+        <p class="sub" id="season-sub">ผลตอบแทนเฉลี่ยรายเดือน (ตัดช่องว่างการเปลี่ยนสัญญา) · กรอบ = เดือนปัจจุบัน · ชี้ที่ช่องเพื่อดูว่าขึ้นกี่ปี</p>
+      </div>
+    </div>
+    <div class="scroll-x"><table class="sum ctable season" id="t-season"></table></div>
+  </section>
+
+  <section class="card anchor" id="thai">
+    <div class="card-head">
+      <div>
+        <h2>ทองคำในราคาไทย (คำนวณ)</h2>
+        <p class="sub">ทองคำแท่ง 96.5% น้ำหนัก 1 บาท (15.244 กรัม) จากราคาทองโลก × USD/THB · เป็นราคาทางทฤษฎี ไม่ใช่ราคาประกาศของสมาคมค้าทองคำ (ไม่รวมส่วนเพิ่มและการปัดเศษ)</p>
+      </div>
+    </div>
+    <div class="credit-pair inner">
+      <div>
+        <div class="thai-big" id="thai-big"></div>
+        <div class="scroll-x"><table class="sum ctable" id="t-thai"></table></div>
+      </div>
+      <div><h3 class="mini-h">ราคาทองคำแท่งไทย (คำนวณ) 3 ปี <span class="muted">บาทต่อบาททองคำ</span></h3><div class="cchart" id="ch-thai"></div></div>
+    </div>
+  </section>
+
+  <details class="card collapsible anchor" id="method">
+    <summary><h2>วิธีอ่านและที่มาของข้อมูล</h2><span class="toggle-hint"></span></summary>
+    <ul class="val-method">
+      <li><b>ราคา</b> มาจาก TradingView: สัญญาซื้อขายล่วงหน้าแบบต่อเนื่องเดือนใกล้ (เช่น NYMEX:CL1!) ส่วนทองคำ เงิน แพลทินัมใช้ราคา spot · หน่วย: ธัญพืช ¢/bushel, น้ำตาลและกาแฟ ¢/ปอนด์, ทองแดง $/ปอนด์, ยางพารา US¢/กก. (SGX TSR20)</li>
+      <li><b>การเปลี่ยนสัญญา (roll)</b> สัญญาต่อเนื่องเปลี่ยนไปใช้สัญญาถัดไปเมื่อสัญญาเดิมใกล้หมดอายุ ราคาจึงกระโดดเท่าส่วนต่างระหว่างสัญญา · ผลตอบแทน 1 วัน RRG และฤดูกาลใช้ชุดที่ตัดช่องว่างนี้ออก (เทียบกับราคาเมื่อวานของสัญญาเดียวกัน จากชุดข้อมูล back-adjusted ของ TradingView) · กราฟเทคนิคแสดงราคาจริงแบบเดียวกับ TradingView</li>
+      <li><b>ผลตอบแทนถือสัญญา</b> = ผลตอบแทนของการถือสัญญาเดือนใกล้และเลื่อนสัญญาไปเรื่อยๆ ต่างจาก % ราคาเท่ากับ roll yield: ช่วง backwardation ได้เพิ่ม ช่วง contango เสียไป</li>
+      <li><b>Contango / Backwardation</b> = ราคาสัญญาใกล้ ÷ สัญญาถัดไป − 1 · ระยะห่างระหว่างสัญญาไม่เท่ากัน (น้ำมันห่าง 1 เดือน ธัญพืชและกาแฟ 2–3 เดือน ทองคำ 2 เดือน) · สำหรับโลหะมีค่า contango สะท้อนดอกเบี้ยเป็นหลัก ไม่ได้แปลว่าของล้น</li>
+      <li><b>3:2:1 crack spread</b> = (2 × เบนซิน + 1 × ดีเซล − 3 × น้ำมันดิบ WTI) ÷ 3 ต่อบาร์เรล (เบนซินและดีเซลคูณ 42 แกลลอนต่อบาร์เรล) · ทองแดง/ทองคำ = ($/ปอนด์ ÷ $/ออนซ์) × 1000</li>
+      <li><b>COT</b> จากรายงาน Disaggregated Futures Only ของ CFTC: ข้อมูล ณ วันอังคาร ประกาศวันศุกร์ · managed money = กองทุนเก็งกำไร (CTA, hedge fund) · Brent (ซื้อขายที่ ICE Europe) และยางพารา (SGX) ไม่อยู่ในรายงานของ CFTC · อะลูมิเนียมใน CFTC เป็นสัญญาค่าพรีเมียม ไม่ใช่ราคาโลหะ</li>
+      <li><b>ทองคำกับปัจจัย</b> ใช้ราคาทองรายสัปดาห์ yield TIPS 10 ปี (FRED DFII10) และ Broad dollar ของ Fed (DTWEXBGS) · "ราคาที่ปัจจัยอธิบายได้" = สมการ log(ทอง) = a + b × ดอกเบี้ยแท้จริง + c × log(ดอลลาร์) ที่ fit ในช่วง 3 ปีล่าสุด เทียบกับสมการที่ fit ในช่วงก่อนหน้า · ผลขึ้นกับช่วงที่ใช้ fit มาก ใช้ดูทิศทางความสัมพันธ์ ไม่ใช่ราคาเป้าหมาย</li>
+      <li><b>ฤดูกาล</b> = ค่าเฉลี่ยผลตอบแทนแต่ละเดือนปฏิทินในช่วงที่ระบุ (ไม่รวมเดือนปัจจุบัน) · เป็นแนวโน้มในอดีต ไม่ได้รับประกันว่าจะเกิดซ้ำ</li>
+      <li><b>ทองคำไทย</b> = ราคาทอง ($/oz) × USD/THB × 15.244 × 0.965 ÷ 31.1035 · แยกที่มาของการเปลี่ยนแปลงเป็นส่วนของราคาทองโลกและส่วนของค่าเงินบาทด้วย log return (สองส่วนรวมกันเท่ากับทั้งหมด)</li>
+      <li>อัปเดตพร้อมรอบข้อมูลตลาด</li>
+    </ul>
+    <p class="muted" id="cmd-source"></p>
+  </details>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+<script src="assets/vendor/d3.min.js"></script>
+<script src="assets/common.js?v=20261213q"></script>
+<script src="assets/linechart.js?v=20261213q"></script>
+<script src="assets/commodity.js?v=20261213q"></script>
+</body>
+</html>

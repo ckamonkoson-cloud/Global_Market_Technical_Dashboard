@@ -101,3 +101,32 @@ BENCHMARK = ("ACWI", "MSCI ACWI (ETF)", "ACWI", "NASDAQ")
 EMA_FAST, EMA_SLOW, RSI_LEN, ATR_LEN = 50, 200, 14, 14
 RRG_PERIOD, RRG_TAIL = 10, 8
 ROTATION_MONTHS = 6
+
+# Commodity page (commodity.html, scripts/build_commodity.py). Prices and charts use the front-month
+# continuous future (spot for gold/silver/platinum); the term structure compares the 1st and 2nd
+# continuous contracts. COT = CFTC disaggregated futures-only contract code (None = not reported
+# by the CFTC: ICE Europe Brent, SGX rubber; the COMEX aluminium code is a premium contract).
+# id, Thai name, English name, group, price symbol, exchange, 1st/2nd future (sym1, sym2, exchange), unit, COT
+COMMODITY_GROUPS = [("energy", "พลังงาน"), ("precious", "โลหะมีค่า"), ("base", "โลหะอุตสาหกรรม"), ("agri", "เกษตร")]
+COMMODITIES = [
+    ("WTI",    "น้ำมันดิบ WTI",      "WTI crude oil",     "energy",   "CL1!",   "NYMEX",  ("CL1!", "CL2!", "NYMEX"),   "$/bbl",   "067651"),
+    ("BRN",    "น้ำมันดิบ Brent",    "Brent crude oil",   "energy",   "BRN1!",  "ICEEUR", ("BRN1!", "BRN2!", "ICEEUR"), "$/bbl",  None),
+    ("NATGAS", "ก๊าซธรรมชาติ",       "Henry Hub natural gas", "energy", "NG1!", "NYMEX",  ("NG1!", "NG2!", "NYMEX"),   "$/MMBtu", "023651"),
+    ("RBOB",   "น้ำมันเบนซิน (RBOB)", "RBOB gasoline",     "energy",   "RB1!",   "NYMEX",  ("RB1!", "RB2!", "NYMEX"),   "$/gal",   "111659"),
+    ("ULSD",   "น้ำมันดีเซล (ULSD)",  "NY Harbor ULSD",    "energy",   "HO1!",   "NYMEX",  ("HO1!", "HO2!", "NYMEX"),   "$/gal",   "022651"),
+    ("XAUUSD", "ทองคำ",              "Gold",              "precious", "XAUUSD", "OANDA",  ("GC1!", "GC2!", "COMEX"),   "$/oz",    "088691"),
+    ("XAGUSD", "เงิน (โลหะ)",         "Silver",            "precious", "XAGUSD", "OANDA",  ("SI1!", "SI2!", "COMEX"),   "$/oz",    "084691"),
+    ("XPTUSD", "แพลทินัม",           "Platinum",          "precious", "XPTUSD", "OANDA",  ("PL1!", "PL2!", "NYMEX"),   "$/oz",    "076651"),
+    ("HG",     "ทองแดง",             "Copper",            "base",     "HG1!",   "COMEX",  ("HG1!", "HG2!", "COMEX"),   "$/lb",    "085692"),
+    ("ALI",    "อะลูมิเนียม",          "Aluminium",         "base",     "ALI1!",  "COMEX",  ("ALI1!", "ALI2!", "COMEX"), "$/t",     None),
+    ("WHEAT",  "ข้าวสาลี",            "Wheat (SRW)",       "agri",     "ZW1!",   "CBOT",   ("ZW1!", "ZW2!", "CBOT"),    "¢/bu",    "001602"),
+    ("CORN",   "ข้าวโพด",             "Corn",              "agri",     "ZC1!",   "CBOT",   ("ZC1!", "ZC2!", "CBOT"),    "¢/bu",    "002602"),
+    ("SOY",    "ถั่วเหลือง",           "Soybeans",          "agri",     "ZS1!",   "CBOT",   ("ZS1!", "ZS2!", "CBOT"),    "¢/bu",    "005602"),
+    ("SUGAR",  "น้ำตาล",              "Sugar No.11",       "agri",     "SB1!",   "ICEUS",  ("SB1!", "SB2!", "ICEUS"),   "¢/lb",    "080732"),
+    ("COFFEE", "กาแฟ (อาราบิก้า)",     "Coffee C",          "agri",     "KC1!",   "ICEUS",  ("KC1!", "KC2!", "ICEUS"),   "¢/lb",    "083731"),
+    ("RUBBER", "ยางพารา (TSR20)",     "Rubber TSR20",      "agri",     "TF1!",   "SGX",    ("TF1!", "TF2!", "SGX"),     "US¢/kg",  None),
+]
+# Broad commodity ETF shown as a reference tile (the Bloomberg Commodity Index is not on TradingView)
+COMMODITY_INDEX = ("DBC", "Invesco DB Commodity Index ETF", "DBC", "AMEX")
+COMMODITY_BARS = 4000          # ~16 years for seasonality and long ratios; chart files keep N_BARS
+COMMODITY_GROUP = "สินค้าโภคภัณฑ์"

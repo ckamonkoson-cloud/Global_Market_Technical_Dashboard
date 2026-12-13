@@ -43,6 +43,7 @@ body.landing { background: radial-gradient(1000px 700px at -10% 60%, rgba(24,194
 .lp-section-head h2 { font-size: 26px; margin: 0; color: #fff; }
 .lp-section-head p { margin: 0; color: #c3d6f0; font-size: 14px; }
 .lp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.lp-card.wide { grid-column: 1 / -1; }   /* 7 topics: the Technical card takes a full row so the other six fill rows evenly */
 .lp-card { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 22px 22px 18px; border-radius: 16px;
   background: linear-gradient(155deg, rgba(34,74,138,.58) 0%, rgba(14,32,62,.66) 55%, rgba(8,20,40,.74) 100%); border: 1px solid rgba(120,170,255,.18); box-shadow: 0 10px 30px rgba(4,16,40,.25), inset 0 1px 0 rgba(255,255,255,.06);
   transition: transform .18s, border-color .18s, box-shadow .18s; overflow: hidden; }
@@ -77,5 +78,5 @@ body.landing { background: radial-gradient(1000px 700px at -10% 60%, rgba(24,194
 .lp-foot { padding-top: 18px; padding-bottom: 32px; font-size: 12.5px; color: #8fa8cb; border-top: 1px solid rgba(255,255,255,.06); }
 
 @media (max-width: 1000px) { .lp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .lp-grid, .lp-about-grid { grid-template-columns: minmax(0, 1fr); } .lp-hero-inner { padding-top: 44px; } .lp-live { display: none; } }
+@media (max-width: 640px) { .lp-grid, .lp-about-grid { grid-template-columns: minmax(0, 1fr); } .lp-card.wide { grid-column: auto; } .lp-hero-inner { padding-top: 44px; } .lp-live { display: none; } }
 @media (prefers-reduced-motion: reduce) { .lp-card, .lp-btn { transition: none; } }

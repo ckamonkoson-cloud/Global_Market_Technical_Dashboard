@@ -53,6 +53,14 @@ jobs:
         continue-on-error: true
         run: python scripts/build_fx.py
 
+      - name: Build commodity page data (TradingView, CFTC, FRED)
+        # Same TZ as the market data step (bar dates). Reads the gold and USD/THB bars written above.
+        # A symbol that fails keeps its previous file; if the build fails the previous commodity.json stays.
+        continue-on-error: true
+        env:
+          TZ: Asia/Bangkok
+        run: python scripts/build_commodity.py
+
       - name: Fetch central bank policy rates (FRED, ECB, BoC, BIS)
         # Official open data, no keys. A source that fails keeps that bank's previous values.
         continue-on-error: true

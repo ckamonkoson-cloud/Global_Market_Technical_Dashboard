@@ -1,7 +1,7 @@
 # Global Market Technical Dashboard: Requirements v2.0
 
 - **เวอร์ชัน:** v2.0 (git tag `v2.0`) เผยแพร่ 17 พ.ย. 2026
-- **อัปเดตล่าสุด:** 13 ธ.ค. 2026 (ข้อ 9–23)
+- **อัปเดตล่าสุด:** 13 ธ.ค. 2026 (ข้อ 9–24)
 - **เว็บไซต์:** https://ckamonkoson-cloud.github.io/Global_Market_Technical_Dashboard/
 - **ฐาน:** ทุกข้อใน [requirements-v1.md](requirements-v1.md) ยังใช้เหมือนเดิม ได้แก่ ข้อมูล, รายชื่อสินทรัพย์ 19 ตัว, รอบอัปเดต, สูตร Trend / Strategy / Performance / Rotation / RRG, แนวรับแนวต้าน, divergence และหน้ากราฟ เอกสารนี้บันทึกเฉพาะส่วนที่**เพิ่มหรือเปลี่ยน**ใน v2
 
@@ -38,6 +38,7 @@
 | 25 | แกนราคากราฟเทคนิค | แนวที่อยู่นอกกรอบราคาที่ดูอาจไม่เห็น | แกนขยายให้เห็นแนวรับ 2 แนวต้าน 2 เสมอ |
 | 26 | หน้า Funding | ไม่มี | หน้าแยก `funding.html`: ตลาดเงินข้ามคืนสหรัฐฯ (SOFR/EFFR, ขั้นดอกเบี้ย, facility ของ Fed, เงินสำรอง/TGA, CP) พร้อมมาตรวัดความตึงตัว SOFR − IORB และ net liquidity (ข้อ 22) |
 | 27 | โครงเว็บ | ทุกหน้าห้อยอยู่ใต้ Technical Dashboard (`index.html`) | `index.html` เป็น landing page; Technical Dashboard ย้ายไป `technical.html` (Chart Pack ยังอยู่ใต้หน้านี้); ทุกหัวข้อเป็นหน้าของตัวเองและเชื่อมกันด้วยแถบหัวข้อด้านบน (ข้อ 23) |
+| 28 | หน้า Commodities | ไม่มี (มีแค่ทอง น้ำมัน Brent ในหน้า Technical) | หน้าแยก `commodity.html`: 16 รายการใน 4 กลุ่ม เทรนด์, ผลตอบแทน, RRG, contango/backwardation, อัตราส่วนสำคัญ, สถานะกองทุน (CFTC COT), ทองคำกับดอกเบี้ยแท้จริงและดอลลาร์, ฤดูกาล, ทองคำในราคาไทย (ข้อ 24) |
 
 ---
 
@@ -566,9 +567,23 @@ Strategy glossary (หุบ)
 
 - **`index.html` = landing page** ธีมการเงินสีเข้ม (`assets/landing.css`, `assets/landing.js`)
   - hero พร้อมเส้นราคา S&P 500 จริงเป็นพื้นหลัง และแถบราคาสินทรัพย์หลัก 12 ตัว (คลิกไปกราฟเทคนิค)
-  - การ์ด 6 หัวข้อ แต่ละใบมีตัวเลขสดจากไฟล์ข้อมูลของหน้านั้น: Risk gauge, S&P 500 P/E, HY spread, broad dollar, Fed funds, SOFR
+  - การ์ด 6 หัวข้อ แต่ละใบมีตัวเลขสดจากไฟล์ข้อมูลของหน้านั้น: Risk gauge, S&P 500 P/E, HY spread, broad dollar, Fed funds, SOFR (ภายหลังเพิ่ม Commodities เป็น 7 หัวข้อ ดูข้อ 24)
 - **Technical Dashboard ย้ายเป็น `technical.html`** ลิงก์ Chart Pack (`pack.html`) ยังอยู่ใต้หน้านี้; ปุ่มกลับของ `chart.html` และ `pack.html` ชี้ไปที่ `technical.html`
 - **แถบหัวข้อ (site bar)** ด้านบนทุกหน้ายกเว้น landing และ Chart Pack: Technical · Valuation · Credit · FX · Central banks · Funding, ไฮไลต์หน้าปัจจุบัน (สร้างใน `common.js` จาก `SITE_TOPICS`)
 - ลิงก์ "← Technical Dashboard" ในเมนูของหน้าหัวข้ออื่นถูกเอาออก เพราะแถบหัวข้อทำหน้าที่แทน
 - landing มีแค่หัวเรื่อง "Global Markets Desk / ศูนย์รวมข้อมูลตลาดการเงินโลก" (ผู้ใช้เลือก เพราะเว็บมีหลายหน้า คำว่า "ในหน้าเดียว" จึงไม่ตรง) กับการ์ด 6 หัวข้อ (ตามที่ผู้ใช้ขอ ไม่มีคำโปรย ปุ่ม แถบราคา หรือส่วนอธิบาย)
 - **ธีมของ landing ใช้กับทุกหน้าบนจอ:** พื้นกรมท่าเข้มเน้นไล่ gradient (พื้น `#0d2244` → `#050d1a` พร้อมแสงเรืองฟ้า เขียวน้ำทะเล และม่วง; การ์ดโปร่งแสงไล่สีทแยงจากน้ำเงินไปกรมท่า; masthead ไล่จาก `#154488` ไป `#081a38`) เป็นค่าเริ่มต้นเสมอ (ไม่ขึ้นกับการตั้งค่าโหมดมืดของเครื่อง) masthead ใช้ gradient และตารางเส้นแบบเดียวกับ landing · ตอนพิมพ์/Export PDF ยังเป็นพื้นขาว และ Chart Pack (`pack.html`) ล็อกเป็นธีมสว่าง (`data-theme="light"`) เพราะเป็นเอกสารสำหรับพิมพ์
+
+## 24. หน้า Commodities (13 ธ.ค. 2026)
+
+- **หน้า:** `commodity.html` ("Commodities" ในแถบหัวข้อ, การ์ดที่ 7 ใน landing: การ์ด Technical กินเต็มแถวเพื่อให้อีก 6 ใบลงตัวแถวละ 3)
+- **รายการ (16):** พลังงาน WTI, Brent, ก๊าซธรรมชาติ, RBOB, ULSD · โลหะมีค่า ทอง เงิน แพลทินัม (ราคา spot) · โลหะอุตสาหกรรม ทองแดง อะลูมิเนียม · เกษตร ข้าวสาลี ข้าวโพด ถั่วเหลือง น้ำตาล กาแฟ ยางพารา (SGX TSR20) · DBC เป็น tile ดัชนีรวม (Bloomberg Commodity Index ไม่มีใน TradingView)
+- **ข้อมูล:** `scripts/build_commodity.py` เขียน `site/data/commodity.json` และไฟล์กราฟ `site/data/assets/<ID>.json` (ขั้น "Build commodity page data" หลัง build_data, `TZ=Asia/Bangkok`, `continue-on-error`) รายชื่อและ symbol อยู่ใน `config.py` (`COMMODITIES`)
+  - TradingView: สัญญาต่อเนื่องเดือนที่ 1 และ 2 (เช่น `NYMEX:CL1!`, `CL2!`) ย้อนหลังราว 16 ปี, ราคา spot ของ OANDA สำหรับโลหะมีค่า, ชุด back-adjusted ของ TradingView เพื่อหาวันเปลี่ยนสัญญา
+  - CFTC Disaggregated Futures Only (Socrata API, ไม่ต้องใช้ key): managed money long/short, open interest 3 ปี
+  - FRED: `DFII10` (TIPS 10 ปี), `DTWEXBGS` (broad dollar)
+  - ทองคำไทยใช้ไฟล์ `XAUUSD` และ `USDTHB` ที่ build_data เขียนไว้ (ไม่เขียนทับไฟล์ของ build_data)
+  - symbol ไหนดึงไม่ได้ ใช้ไฟล์เดิม; ส่วนที่ต้องใช้ประวัติยาว (ฤดูกาล, อัตราส่วน 10 ปี) ใช้ค่าเดิมจาก commodity.json รอบก่อน
+- **การเปลี่ยนสัญญา (roll):** สัญญาต่อเนื่องของ TradingView ไม่ได้ปรับย้อนหลัง ราคาจึงกระโดดในวัน roll (เช่น ก๊าซธรรมชาติ +12% ในวันเดียว) · สคริปต์เทียบกับชุด back-adjusted: ส่วนต่าง (offset หรือ factor) เปลี่ยนเฉพาะวัน roll จึงคำนวณผลตอบแทนของสัญญาเดียวกันได้ตรง (น้ำมัน ~12 ครั้ง/ปี, ธัญพืช ~5 ครั้ง/ปี) · ผลตอบแทน 1 วัน, RRG, ฤดูกาลใช้ชุดนี้ · % 1 สัปดาห์ถึง 1 ปีใช้ราคาสัญญาเดือนใกล้ตามที่ข่าวรายงาน · "ถือสัญญา 1 ปี" ในตาราง contango แสดงผลตอบแทนรวม roll yield
+- **เนื้อหา:** tile 6 ช่อง (Brent, ทอง, ทองแดง, ก๊าซ, ทองไทย, DBC) · ตารางราคาและเทรนด์ (EMA50/200, RSI, σ จาก EMA200, กรอบ 52 สัปดาห์, ความผันผวน, คลิกเปิดกราฟเทคนิค) · heatmap ผลตอบแทน · RRG เทียบตะกร้าถ่วงเท่ากัน · contango/backwardation พร้อมเปอร์เซ็นไทล์ 3 ปีและกราฟย้อนหลัง · อัตราส่วน 10 ปี (ทองแดง/ทอง, ทอง/เงิน, ทอง/น้ำมัน, Brent − WTI, 3:2:1 crack) · COT พร้อมเปอร์เซ็นไทล์ 3 ปีและกราฟ · ทองกับดอกเบี้ยแท้จริงและดอลลาร์ (กราฟแยกกัน ไม่ใช้สองแกน, correlation 52 สัปดาห์, สมการ fit 3 ปีล่าสุดเทียบสมการช่วงก่อน) · ฤดูกาลรายเดือน 15 ปี · ทองคำแท่งไทย 96.5% คำนวณ (แยกผลจากราคาทองโลกกับค่าเงินบาท)
+- **ไม่มีข้อมูล:** COT ของ Brent (ICE Europe), ยางพารา (SGX) และอะลูมิเนียม (CFTC มีแต่สัญญาค่าพรีเมียม) · สต็อกน้ำมัน EIA ต้องใช้ key จึงยังไม่ทำ

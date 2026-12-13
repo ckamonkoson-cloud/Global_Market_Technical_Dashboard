@@ -136,6 +136,7 @@ const SITE_TOPICS = [
   ["valuation.html", "Valuation", ["valuation.html", "sectors.html"]],
   ["credit.html", "Credit", ["credit.html"]],
   ["fx.html", "FX", ["fx.html"]],
+  ["commodity.html", "Commodities", ["commodity.html"]],
   ["cb.html", "Central banks", ["cb.html"]],
   ["funding.html", "Funding", ["funding.html"]],
 ];

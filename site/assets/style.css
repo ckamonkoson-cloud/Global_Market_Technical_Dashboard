@@ -937,3 +937,27 @@ footer.foot { color: var(--text-3); font-size: 12px; margin-top: 8px; }
   }
   :root:not([data-theme="light"]) .secnav { background: rgba(8,20,40,.85); backdrop-filter: blur(8px); }
 }
+
+/* ---------- Commodity page */
+.cmd-page .pick { font: inherit; font-size: 12.5px; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; }
+.cmd-page .ctable td .unit { font-size: 11px; }
+.cmd-page .ctable td.spk svg { width: 96px; height: 24px; display: block; }
+.cmd-page .ctable.tech td.nm .muted { font-size: 11.5px; }
+.sbar { vertical-align: middle; margin-right: 6px; }
+.sbar .z { stroke: var(--text-3); }
+.sbar .bw { fill: var(--up-fill); } .sbar .ct { fill: var(--down-fill); }
+.tag.bw { color: var(--up); } .tag.ct { color: var(--down); }
+#t-curve tbody tr[data-id], #t-cot tbody tr[data-id] { cursor: pointer; }
+.multiples.ratios { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+.mini .rmeta { font-size: 12px; margin: 2px 0 0; color: var(--text-2); }
+.mini .rnote { font-size: 11.5px; margin: 0 0 6px; line-height: 1.45; }
+.credit-pair.inner2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 22px; }
+.ctable.season td.hm { padding: 4px 6px; font-size: 12px; cursor: help; }
+.ctable.season th.sel, .ctable.season td.sel { outline: 1.5px solid var(--accent); outline-offset: -1.5px; }
+.thai-big { margin: 2px 0 10px; }
+.thai-big .k { font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+.thai-big .v { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.thai-big .v small { font-size: 14px; color: var(--text-2); }
+.thai-big .d { font-size: 12.5px; color: var(--text-2); }
+.thai-big .up { color: var(--up); } .thai-big .down { color: var(--down); }
+@media (max-width: 900px) { .credit-pair.inner2 { grid-template-columns: minmax(0, 1fr); } }
