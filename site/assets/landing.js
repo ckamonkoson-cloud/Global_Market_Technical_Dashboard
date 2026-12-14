@@ -273,35 +273,6 @@ void main(){
     globe.rebuild = rebuild;
   }
 
-  // ---------- Candlesticks drifting behind the headline: the last ~6 months of S&P 500 daily bars, drawn once as an
-  // SVG and moved by a CSS transform only (the GPU slides it; nothing is redrawn per frame). Two copies side by side
-  // make an endless loop; the trend is tilted so the last close meets the first open and the seam does not jump.
-  // Decoration only: no prices are shown, so the tilt changes nothing anyone reads.
-  async function heroTape() {
-    const hero = document.querySelector(".lp-hero");
-    if (!hero || hero.querySelector(".lp-tape")) return;
-    let A; try { A = await getJSON("data/assets/SPX.json"); } catch (e) { return; }
-    const b = A.bars, n0 = Math.max(0, b.c.length - 126), N = b.c.length - n0;
-    if (N < 30) return;
-    const o = [], h = [], l = [], c = [];
-    const drift = (b.c[b.c.length - 1] - b.o[n0]) / N;           // remove the net move so the loop closes
-    for (let i = 0; i < N; i++) { const j = n0 + i, d = drift * i; o.push(b.o[j] - d); h.push(b.h[j] - d); l.push(b.l[j] - d); c.push(b.c[j] - d); }
-    const lo = Math.min(...l), hi = Math.max(...h), H = 150, STEP = 13, W = N * STEP;
-    const y = v => (6 + (hi - v) / (hi - lo) * (H - 12)).toFixed(1);
-    let up = "", dn = "", wick = "";
-    for (let i = 0; i < N; i++) {
-      const x = i * STEP + STEP / 2, top = Math.max(o[i], c[i]), bot = Math.min(o[i], c[i]);
-      wick += `M${x} ${y(h[i])}V${y(l[i])}`;
-      const r = `M${x - 3.5} ${y(top)}H${x + 3.5}V${Math.max(+y(bot), +y(top) + 1).toFixed(1)}H${x - 3.5}Z`;
-      if (c[i] >= o[i]) up += r; else dn += r;
-    }
-    // EMA20 of the tilted closes, warmed up on the same series so it is continuous across the seam
-    const k = 2 / 21; let e = c[0]; for (let r = 0; r < 2; r++) for (let i = 0; i < N; i++) e = c[i] * k + e * (1 - k);
-    let ema = ""; for (let i = 0; i < N; i++) { e = c[i] * k + e * (1 - k); ema += `${i ? "L" : "M"}${i * STEP + STEP / 2} ${y(e)}`; }
-    const one = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path class="w" d="${wick}"/><path class="u" d="${up}"/><path class="d" d="${dn}"/><path class="e" d="${ema}"/></svg>`;
-    hero.insertAdjacentHTML("afterbegin", `<div class="lp-tape" aria-hidden="true"><div class="lp-tape-run" style="--w:${W}px; --dur:${(W / 22).toFixed(0)}s">${one}${one}</div></div>`);
-  }
-
   // Orbit (wide screens only): all seven topic cards circle the globe on an ellipse, one turn in 4 minutes.
   // Nearer cards (lower on screen) are larger and fully opaque. Cards move by transform only. Hovering a card
   // eases the orbit to a stop (and eases it back) so a card is easy to click.
@@ -422,7 +393,6 @@ void main(){
     grid.innerHTML = cards.map(card).join("");
     orbit(grid);
     globe();
-    heroTape();
     // sparklines draw themselves in (CSS animates the dash over a normalised path length)
     grid.querySelectorAll(".spark .sl").forEach(p => p.setAttribute("pathLength", "1"));
     // soft spotlight that follows the pointer on each card
