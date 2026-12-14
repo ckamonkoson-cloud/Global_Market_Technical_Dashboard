@@ -83,9 +83,11 @@
   function statusLine(s) {
     const el = document.getElementById("lp-markets"); if (!el) return;
     const hm = k => k >= 60 ? `${Math.floor(k / 60)} ชม.${k % 60 ? ` ${k % 60} นาที` : ""}` : `${k} นาที`;
-    el.innerHTML = s.open.length
-      ? `<span class="dot on"></span><span class="nw">ตลาดที่เปิดอยู่ตอนนี้ <b>${s.open.length}</b> แห่ง:</span> ${s.open.map(m => esc(m.name)).join(" · ")}`
-      : `<span class="dot"></span>ตลาดหุ้นหลักปิดทั้งหมด${s.next ? ` · ${esc(s.next.m.name)} เปิดในอีก ${hm(s.next.k)}` : ""}`;
+    // say "regular hours", never "open now": exchange holidays are not known here
+    el.innerHTML = (s.open.length
+      ? `<span class="dot on"></span><span class="nw">อยู่ในเวลาทำการปกติ <b>${s.open.length}</b> ตลาด:</span> ${s.open.map(m => esc(m.name)).join(" · ")}`
+      : `<span class="dot"></span>ตลาดหุ้นหลักอยู่นอกเวลาทำการ${s.next ? ` · ${esc(s.next.m.name)} เริ่มเวลาทำการในอีก ${hm(s.next.k)}` : ""}`)
+      + ` <span class="nw muted">(ไม่รวมวันหยุด)</span>`;
     el.title = "ตามเวลาทำการปกติของแต่ละตลาด ไม่รวมวันหยุดนักขัตฤกษ์";
   }
 
@@ -127,11 +129,14 @@
       return [cx + k * cl * Math.sin(d), cy - k * (cC * sl - sC * cl * Math.cos(d)), sC * sl + cC * cl * Math.cos(d)];
     }
     function build() {
+      // narrow screens: the canvas covers only the globe band, so nothing is redrawn behind the cards below
+      const wide = getComputedStyle(band).display === "none";
+      cv.style.top = wide ? "" : `${band.offsetTop - 20}px`;
+      cv.style.height = wide ? "" : `${band.offsetHeight + 40}px`;
       const r = cv.getBoundingClientRect();
       W = r.width; H = r.height; dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const wide = getComputedStyle(band).display === "none";
       const g = (wide ? grid : band).getBoundingClientRect();
       cx = g.left - r.left + g.width / 2; cy = g.top - r.top + g.height / 2;
       R = wide ? Math.min(230, g.width * 0.18, g.height * 0.25) : Math.min(g.width * 0.4, g.height * 0.42, 190);
