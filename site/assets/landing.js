@@ -56,35 +56,95 @@
     ["SYD", "AKL"], ["NY", "CHI"], ["CHI", "LAX"], ["MEX", "BOG"], ["BOG", "SAO"], ["SAO", "BUE"], ["NBO", "DXB"], ["CAI", "IST"]];
   const LABELS = new Set(["NY", "LON", "FRA", "DXB", "BOM", "BKK", "SIN", "HKG", "SHA", "TYO", "SYD", "SAO"]);
 
-  // ---------- The globe: Natural Earth land (1:50m, public domain) filled with glowing coastlines, the hubs joined
-  // by thin arcs with soft lights travelling along them, and a night shadow from the real sun position.
-  // Smoothness: the moving canvas covers only the globe (stars are a separate canvas drawn once); land points have
-  // their sin/cos precomputed so projecting ~14,000 of them is only multiplications; each light sits exactly on its
-  // great circle every frame.
-  // The canvases ignore the pointer, so every card stays clickable. Pauses when hidden / off screen; one still
+  // ---------- The globe. The world map (Natural Earth land 1:50m, public domain: ocean, land, glowing coastlines and
+  // a faint dot texture) is painted ONCE into a flat equirectangular texture; every frame the GPU (WebGL) wraps it
+  // onto the sphere, with per-pixel day/night from the real sun position, limb darkening, a rim light and the
+  // atmosphere. A light 2D canvas on top carries only the network: arcs, travelling lights, hubs and labels.
+  // Measured on this machine (Intel UHD): drawing the detailed map on a 2D canvas every frame gave ~6 fps.
+  // Both canvases ignore the pointer, so every card stays clickable. Pauses when hidden / off screen; one still
   // frame under reduced motion.
+  const VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+  const FS = `precision highp float;
+uniform sampler2D T;uniform vec2 C;uniform float R,LON,SC,CC;uniform vec3 SUN;
+void main(){
+  vec2 p=(gl_FragCoord.xy-C)/R;float r=length(p),e=1.5/R;
+  float glow=(1.-smoothstep(1.,1.34,r))*.5;vec3 ac=vec3(.24,.56,1.);
+  if(r>1.){gl_FragColor=vec4(ac*glow,glow);return;}
+  float z=sqrt(max(0.,1.-r*r)),sl=CC*p.y+SC*z,ccd=-SC*p.y+CC*z,lat=asin(clamp(sl,-1.,1.)),lon=LON+atan(p.x,ccd);
+  float u=lon/6.2831853+.5,v=.5-lat/3.1415927;
+#ifdef DERIV
+  float u1=fract(u),u2=fract(u+.5)-.5;float uu=fwidth(u1)<=fwidth(u2)+1e-6?u1:u2;
+#else
+  float uu=fract(u);
+#endif
+  vec3 col=texture2D(T,vec2(uu,v)).rgb;
+  float cl=cos(lat);float lit=dot(vec3(cl*cos(lon),cl*sin(lon),sl),SUN);
+  col*=mix(.42,1.,smoothstep(-.12,.12,lit));
+  col*=.72+.28*z;
+  col+=vec3(.35,.65,1.)*pow(1.-z,3.)*.55;
+  float a=1.-smoothstep(1.-e,1.,r);
+  gl_FragColor=vec4(col*a+ac*glow*(1.-a),a+glow*(1.-a));
+}`;
+
   async function globe() {
     const sec = document.getElementById("topics"), grid = document.getElementById("lp-grid");
     if (!sec || sec.querySelector(".lp-globe")) return;
     let L, D;
     try { [L, D] = await Promise.all([getJSON("data/globe-land.json"), getJSON("data/globe-dots.json")]); } catch (e) { return; }
     sec.classList.add("lp-sky");
-    sec.insertAdjacentHTML("afterbegin", `<canvas class="lp-stars" aria-hidden="true"></canvas><canvas class="lp-globe" aria-hidden="true"></canvas>`);
+    sec.insertAdjacentHTML("afterbegin", `<canvas class="lp-stars" aria-hidden="true"></canvas><canvas class="lp-globe" aria-hidden="true"></canvas><canvas class="lp-globe lp-net" aria-hidden="true"></canvas>`);
     const band = document.createElement("div"); band.className = "lp-globe-band"; grid.before(band);
-    const sv = sec.querySelector(".lp-stars"), cv = sec.querySelector(".lp-globe"), ctx = cv.getContext("2d");
-    const RAD = Math.PI / 180;
-    // land rings (delta-encoded): sin/cos of every point computed once, so a frame is only multiplications
-    const ringEnd = []; let np = 0;
-    L.r.forEach(f => { np += f.length / 2; ringEnd.push(np); });
-    const PSA = new Float32Array(np), PCA = new Float32Array(np), PSO = new Float32Array(np), PCO = new Float32Array(np);
-    { let j = 0; for (const f of L.r) { let x = 0, y = 0; for (let i = 0; i < f.length; i += 2, j++) {
-        x += f[i]; y += f[i + 1]; const lo = x / L.q * RAD, la = y / L.q * RAD;
-        PSA[j] = Math.sin(la); PCA[j] = Math.cos(la); PSO[j] = Math.sin(lo); PCO[j] = Math.cos(lo); } } }
-    const PX = new Float32Array(np), PY = new Float32Array(np), PZ = new Float32Array(np);
-    // faint texture of dots inside the land
-    const d = D.d, N = d.length / 2;
-    const SLA = new Float32Array(N), CLA = new Float32Array(N), SLO = new Float32Array(N), CLO = new Float32Array(N);
-    for (let i = 0; i < N; i++) { const lo = d[2 * i] / 10 * RAD, la = d[2 * i + 1] / 10 * RAD; SLA[i] = Math.sin(la); CLA[i] = Math.cos(la); SLO[i] = Math.sin(lo); CLO[i] = Math.cos(lo); }
+    const sv = sec.querySelector(".lp-stars"), cv = sec.querySelector(".lp-globe"), nv = sec.querySelector(".lp-net"), ctx = nv.getContext("2d");
+    const RAD = Math.PI / 180, wideNow = () => getComputedStyle(band).display === "none";
+
+    // ----- WebGL sphere
+    const gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
+    let prog = null, U = {};
+    if (gl) {
+      const deriv = gl.getExtension("OES_standard_derivatives");
+      const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+      const vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, (deriv ? "#extension GL_OES_standard_derivatives : enable\n#define DERIV 1\n" : "") + FS);
+      if (vs && fs) {
+        prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) prog = null;
+      }
+      if (prog) {
+        gl.useProgram(prog);
+        const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        const a = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+        ["T", "C", "R", "LON", "SC", "CC", "SUN"].forEach(k => U[k] = gl.getUniformLocation(prog, k));
+        // the map texture: equirectangular, power-of-two (wraps around and has mipmaps, so coastlines do not shimmer)
+        const big = wideNow() && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096, TW = big ? 4096 : 2048, TH = TW / 2, k = TW / 4096;
+        const m = document.createElement("canvas"); m.width = TW; m.height = TH;
+        const g = m.getContext("2d"), X = lon => (lon + 180) / 360 * TW, Y = lat => (90 - lat) / 180 * TH;
+        g.fillStyle = "#0b2756"; g.fillRect(0, 0, TW, TH);
+        const land = new Path2D();
+        for (const f of L.r) {
+          let x = 0, y = 0;
+          for (let i = 0; i < f.length; i += 2) { x += f[i]; y += f[i + 1]; i ? land.lineTo(X(x / L.q), Y(y / L.q)) : land.moveTo(X(x / L.q), Y(y / L.q)); }
+          land.closePath();
+        }
+        g.fillStyle = "#2c82e4"; g.fill(land);
+        g.fillStyle = "rgba(205,236,255,.3)";
+        for (let i = 0, d = D.d; i < d.length; i += 2) g.fillRect(X(d[i] / 10) - 1.2 * k, Y(d[i + 1] / 10) - 1.2 * k, 2.4 * k, 2.4 * k);
+        g.lineJoin = "round";
+        g.strokeStyle = "rgba(90,200,255,.22)"; g.lineWidth = 10 * k; g.stroke(land);
+        g.strokeStyle = "rgba(120,215,255,.4)"; g.lineWidth = 4 * k; g.stroke(land);
+        g.strokeStyle = "rgba(215,247,255,.95)"; g.lineWidth = 1.8 * k; g.stroke(land);
+        const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, m);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.uniform1i(U.T, 0);
+        gl.clearColor(0, 0, 0, 0);
+      }
+    }
+
+    // ----- network (2D overlay)
     const vec = (lat, lon) => [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
     const city = Object.fromEntries(Object.entries(CITIES).map(([k, [name, la, lo]]) => [k, { k, name, v: vec(la * RAD, lo * RAD), ph: (la + lo) * 0.1 }]));
     const ang = (a, b) => Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
@@ -94,10 +154,11 @@
     for (const a of Object.keys(city)) Object.keys(city).filter(b => b !== a).sort((p, q) => ang(city[a].v, city[p].v) - ang(city[a].v, city[q].v)).slice(0, 2).forEach(b => addPair(a, b));
     const arcs = pairs.map(([a, b], i) => {
       const va = city[a].v, vb = city[b].v, om = ang(va, vb);
-      return { va, vb, om, so: Math.sin(om), lift: 0.015 + om * 0.05, speed: 0.25 / Math.max(0.5, om), ph: (i * 0.618) % 1, main: i < CORRIDORS.length };
+      return { va, vb, om, so: Math.sin(om), lift: 0.015 + om * 0.05, speed: 0.25 / Math.max(0.5, om), ph: (i * 0.618) % 1, main: i < CORRIDORS.length, n: om > 1 ? 28 : 12 };
     });
+    const CITY = Object.values(city), boxes = new Float64Array(CITY.length * 4);
     const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let dpr = 1, R = 0, S = 0, cx = 0, cy = 0, lonC = 60, sun = sunVec(), atm = null, ocean = null, landFill = null;
+    let dpr = 1, R = 0, S = 0, cx = 0, cy = 0, lonC = 60, sun = sunVec();
     const latC = 18 * RAD, sC = Math.sin(latC), cC = Math.cos(latC), SPIN = 7;       // degrees per second (~50 s a turn)
 
     function sunVec() {           // subsolar point: declination from the day of year, longitude from UTC time
@@ -106,23 +167,17 @@
       return vec(dec, -((t.getUTCHours() + t.getUTCMinutes() / 60) - 12) * 15 * RAD);
     }
     function build() {
-      // the moving canvas is a square just big enough for the globe, its glow and the raised arcs
-      const wide = getComputedStyle(band).display === "none";
+      const wide = wideNow();
       const host = wide ? grid : band, sr = sec.getBoundingClientRect(), g = host.getBoundingClientRect();
       const gx = g.left - sr.left + g.width / 2, gy = g.top - sr.top + g.height / 2;
       R = wide ? Math.min(235, g.width * 0.185, g.height * 0.255) : Math.min(g.width * 0.42, g.height * 0.42, 190);
       S = Math.ceil(R * 2.8); cx = cy = S / 2;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      CITY.forEach(c => { c.w = null; });         // label widths re-measured once fonts settle
-      Object.assign(cv.style, { left: `${gx - S / 2}px`, top: `${gy - S / 2}px`, width: `${S}px`, height: `${S}px` });
-      cv.width = cv.height = Math.round(S * dpr);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      for (const c of [cv, nv]) Object.assign(c.style, { left: `${gx - S / 2}px`, top: `${gy - S / 2}px`, width: `${S}px`, height: `${S}px` });
+      cv.width = cv.height = nv.width = nv.height = Math.round(S * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      atm = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.36);
-      atm.addColorStop(0, "rgba(60,150,255,.42)"); atm.addColorStop(0.3, "rgba(40,110,230,.14)"); atm.addColorStop(1, "rgba(20,60,160,0)");
-      ocean = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.05, cx, cy, R);
-      ocean.addColorStop(0, "#0b2a5c"); ocean.addColorStop(0.65, "#071a3c"); ocean.addColorStop(1, "#040f26");
-      landFill = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.05, cx, cy, R);
-      landFill.addColorStop(0, "rgba(95,185,255,.85)"); landFill.addColorStop(0.7, "rgba(45,130,235,.72)"); landFill.addColorStop(1, "rgba(30,95,200,.62)");
+      if (prog) { gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U.C, cv.width / 2, cv.height / 2); gl.uniform1f(U.R, R * dpr); gl.uniform1f(U.SC, sC); gl.uniform1f(U.CC, cC); }
+      CITY.forEach(c => { c.w = null; });
       // static stars, drawn once: over the whole section on wide screens, over the band on narrow ones
       const top = wide ? -40 : band.offsetTop - 20, hgt = wide ? sec.offsetHeight + 80 : band.offsetHeight + 40;
       Object.assign(sv.style, { top: `${top}px`, height: `${hgt}px` });
@@ -133,16 +188,14 @@
       s2.fillStyle = "#dbe9ff";
       for (let i = 0, n = Math.round(vw * hgt / 8000); i < n; i++) { s2.globalAlpha = 0.12 + rnd() * 0.5; const z = 0.5 + rnd() * 1.1; s2.fillRect(rnd() * vw, rnd() * hgt, z, z); }
     }
-    // glow sprite for the hubs and the travelling lights
     const glow = document.createElement("canvas"); glow.width = glow.height = 64;
     { const g = glow.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
       gr.addColorStop(0, "rgba(225,245,255,1)"); gr.addColorStop(0.22, "rgba(110,200,255,.6)"); gr.addColorStop(1, "rgba(50,140,255,0)");
       g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
 
-    // projection of a unit vector (earth frame) with lift h; returns [x, y, z, visible] (same view as d3's)
-    let sinC = 0, cosC = 1;
-    // writes into one shared buffer P (no new arrays per call: garbage-collection pauses show up as stutter)
+    // projection into one shared buffer (no new arrays per frame)
     const P = new Float64Array(4), V = new Float64Array(3);
+    let sinC = 0, cosC = 1;
     function projV(v, h = 0) {
       const cl = Math.hypot(v[0], v[1]), sl = v[2], sl0 = cl ? v[1] / cl : 0, cl0 = cl ? v[0] / cl : 1;
       const sd = sl0 * cosC - cl0 * sinC, cd = cl0 * cosC + sl0 * sinC, k = R * (1 + h);
@@ -155,102 +208,55 @@
       V[0] = a.va[0] * s1 + a.vb[0] * s2; V[1] = a.va[1] * s1 + a.vb[1] * s2; V[2] = a.va[2] * s1 + a.vb[2] * s2;
       return projV(V, Math.sin(f * Math.PI) * a.lift);
     }
-    const CITY = Object.values(city), boxes = new Float64Array(CITY.length * 4);
     let t = 0, last = 0, raf = 0, visible = true;
     function frame(ts) {
       const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
-      if (!still()) { t += dt; lonC -= dt * SPIN; }
+      if (!still()) { t += dt; lonC = (lonC - dt * SPIN) % 360; }
       sinC = Math.sin(lonC * RAD); cosC = Math.cos(lonC * RAD);
+      if (prog) {
+        gl.uniform1f(U.LON, lonC * RAD); gl.uniform3f(U.SUN, sun[0], sun[1], sun[2]);
+        gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
       ctx.clearRect(0, 0, S, S);
-      ctx.fillStyle = atm; ctx.beginPath(); ctx.arc(cx, cy, R * 1.36, 0, 6.2832); ctx.fill();
-      ctx.fillStyle = ocean; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill();
-      // land: project every point; points on the far side are pushed out onto the rim so each continent still
-      // closes along the edge of the globe. The coastline is stroked only where both ends are on the near side.
-      const fillP = new Path2D(), coast = new Path2D();
-      for (let i = 0; i < np; i++) {
-        const sd = PSO[i] * cosC - PCO[i] * sinC, cd = PCO[i] * cosC + PSO[i] * sinC;
-        let x = R * PCA[i] * sd, y = -R * (cC * PSA[i] - sC * PCA[i] * cd); const z = sC * PSA[i] + cC * PCA[i] * cd;
-        if (z < 0) { const k = R / (Math.hypot(x, y) || 1); x *= k; y *= k; }
-        PX[i] = cx + x; PY[i] = cy + y; PZ[i] = z;
-      }
-      for (let r = 0, a = 0; r < ringEnd.length; a = ringEnd[r++]) {
-        const b = ringEnd[r];
-        let any = false; for (let i = a; i < b; i++) if (PZ[i] > 0) { any = true; break; }
-        if (!any) continue;
-        fillP.moveTo(PX[a], PY[a]);
-        for (let i = a + 1; i < b; i++) fillP.lineTo(PX[i], PY[i]);
-        fillP.closePath();
-        for (let i = a; i < b; i++) {
-          const j = i + 1 < b ? i + 1 : a;
-          if (PZ[i] > 0 && PZ[j] > 0) { coast.moveTo(PX[i], PY[i]); coast.lineTo(PX[j], PY[j]); }
-        }
-      }
-      ctx.fillStyle = landFill; ctx.fill(fillP);
-      ctx.lineJoin = "round"; ctx.lineCap = "round";
-      ctx.strokeStyle = "rgba(90,200,255,.22)"; ctx.lineWidth = 5; ctx.stroke(coast);
-      ctx.strokeStyle = "rgba(120,215,255,.35)"; ctx.lineWidth = 2; ctx.stroke(coast);
-      ctx.strokeStyle = "rgba(200,245,255,.95)"; ctx.lineWidth = 0.9; ctx.stroke(coast);
-      // texture: faint dots on the near side
-      const tex = new Path2D(), ds = Math.max(1, R / 170);
-      for (let i = 0; i < N; i++) {
-        const sd = SLO[i] * cosC - CLO[i] * sinC, cd = CLO[i] * cosC + SLO[i] * sinC, z = sC * SLA[i] + cC * CLA[i] * cd;
-        if (z <= 0.1) continue;
-        tex.rect(cx + R * CLA[i] * sd - ds / 2, cy - R * (cC * SLA[i] - sC * CLA[i] * cd) - ds / 2, ds, ds);
-      }
-      ctx.globalAlpha = 0.3; ctx.fillStyle = "#dff4ff"; ctx.fill(tex); ctx.globalAlpha = 1;
-      // night: a soft shadow over the side facing away from the sun (terminator from the real sun position)
-      const sv0 = projV(sun), vx = sv0[0] - cx, vy = sv0[1] - cy, sd = Math.hypot(vx, vy) / R;
-      if (sd > 1e-3) {
-        const ux = vx / (sd * R), uy = vy / (sd * R), u0 = -sv0[2];               // terminator at u0 along the sun axis
-        const gr = ctx.createLinearGradient(cx - ux * R, cy - uy * R, cx + ux * R, cy + uy * R), p = (u0 + 1) / 2;
-        gr.addColorStop(0, "rgba(2,8,22,.6)"); gr.addColorStop(Math.max(0, Math.min(1, p - 0.06)), "rgba(2,8,22,.5)");
-        gr.addColorStop(Math.max(0, Math.min(1, p + 0.08)), "rgba(2,8,22,0)"); gr.addColorStop(1, "rgba(2,8,22,0)");
-        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill();
-      }
-      // rim light
-      ctx.strokeStyle = "rgba(140,210,255,.45)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.stroke();
-      // the web of links: one path for the thin lines, one for the main corridors
+      if (!prog) { ctx.fillStyle = "#0a2550"; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill(); }
+      // network lines: two paths, two strokes
       const thin = new Path2D(), main = new Path2D();
       for (const a of arcs) {
-        let px = 0, py = 0, pv = 0;
-        const path = a.main ? main : thin;
-        for (let k = 0, n = a.om > 1 ? 40 : 20; k <= n; k++) {
-          const p = arcPoint(a, k / n);
+        let px = 0, py = 0, pv = 0; const path = a.main ? main : thin;
+        for (let k = 0; k <= a.n; k++) {
+          const p = arcPoint(a, k / a.n);
           if (k && p[3] && pv) { path.moveTo(px, py); path.lineTo(p[0], p[1]); }
           px = p[0]; py = p[1]; pv = p[3];
         }
       }
-      ctx.lineWidth = 0.7; ctx.strokeStyle = "rgba(130,200,255,.28)"; ctx.stroke(thin);
+      ctx.lineWidth = 0.7; ctx.strokeStyle = "rgba(130,200,255,.26)"; ctx.stroke(thin);
       ctx.lineWidth = 1; ctx.strokeStyle = "rgba(150,215,255,.42)"; ctx.stroke(main);
-      // travelling lights: exact position every frame, short fading tail, fade in and out at the ends
+      // travelling lights on the main corridors only: exact position every frame, a short tail
       for (const a of arcs) {
+        if (!a.main) continue;
         const f = (t * a.speed + a.ph) % 1, fade = Math.sin(f * Math.PI);
-        for (let k = 4; k >= 0; k--) {
-          const ff = f - k * 0.016; if (ff < 0) continue;
+        for (let k = 2; k >= 0; k--) {
+          const ff = f - k * 0.02; if (ff < 0) continue;
           const p = arcPoint(a, ff); if (!p[3]) continue;
-          const s = k ? 6 - k : (a.main ? 12 : 9);
-          ctx.globalAlpha = (k ? 0.45 - k * 0.09 : 1) * fade;
+          const s = k ? 7 - 2 * k : 12;
+          ctx.globalAlpha = (k ? 0.4 - k * 0.12 : 1) * fade;
           ctx.drawImage(glow, p[0] - s / 2, p[1] - s / 2, s, s);
         }
       }
       // hubs and labels
-      ctx.font = "600 11.5px Sarabun, system-ui, sans-serif"; ctx.textBaseline = "middle";
+      ctx.font = "600 11.5px Sarabun, system-ui, sans-serif"; ctx.textBaseline = "middle"; ctx.fillStyle = "#e6f6ff";
       let nb = 0;
       for (const c of CITY) {
         const p = projV(c.v), x = p[0], y = p[1], z = p[2];
         if (z <= 0.05) continue;
-        const s = (LABELS.has(c.k) ? 15 : 10) + 3 * Math.sin(t * 2 + c.ph);
+        const big = LABELS.has(c.k), s = big ? 14 : 9;
         ctx.globalAlpha = Math.min(1, z * 1.6); ctx.drawImage(glow, x - s / 2, y - s / 2, s, s);
-        ctx.fillStyle = "#f0fbff"; ctx.beginPath(); ctx.arc(x, y, LABELS.has(c.k) ? 2 : 1.4, 0, 6.2832); ctx.fill();
-        if (R > 140 && LABELS.has(c.k) && z > 0.25) {
+        if (R > 140 && big && z > 0.25) {
           if (c.w == null) c.w = ctx.measureText(c.name).width;
           const x0 = x + 7, y0 = y - 14, x1 = x + 9 + c.w, y1 = y;
           let hit = false;
           for (let j = 0; j < nb && !hit; j += 4) hit = x0 < boxes[j + 2] && boxes[j] < x1 && y0 < boxes[j + 3] && boxes[j + 1] < y1;
-          if (!hit) {
-            boxes[nb] = x0; boxes[nb + 1] = y0; boxes[nb + 2] = x1; boxes[nb + 3] = y1; nb += 4;
-            ctx.globalAlpha = Math.min(0.9, (z - 0.25) * 2.5); ctx.fillStyle = "#e6f6ff"; ctx.fillText(c.name, x + 7, y - 7);
-          }
+          if (!hit) { boxes[nb] = x0; boxes[nb + 1] = y0; boxes[nb + 2] = x1; boxes[nb + 3] = y1; nb += 4; ctx.globalAlpha = Math.min(0.9, (z - 0.25) * 2.5); ctx.fillText(c.name, x + 7, y - 7); }
         }
       }
       ctx.globalAlpha = 1;
@@ -258,7 +264,7 @@
     }
     const start = () => { if (!raf && !still()) { last = 0; raf = requestAnimationFrame(frame); } };
     document.addEventListener("visibilitychange", () => { if (!document.hidden) start(); });
-    if ("IntersectionObserver" in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) start(); }).observe(cv);
+    if ("IntersectionObserver" in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) start(); }).observe(nv);
     // follow the real size of the section (a scrollbar or the 1180px switch changes it without a resize event)
     let rt; const rebuild = () => { clearTimeout(rt); rt = setTimeout(() => { build(); if (raf) return; frame(performance.now()); }, 100); };
     if ("ResizeObserver" in window) new ResizeObserver(rebuild).observe(sec); else window.addEventListener("resize", rebuild);
