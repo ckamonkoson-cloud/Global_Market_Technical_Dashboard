@@ -35,77 +35,95 @@
     </article>`;
   }
 
-  // ---------- Main financial centres and the links drawn between them (a picture of a connected world market)
+  // ---------- Financial centres and hubs. Links: the main market corridors, plus each hub to its two nearest
+  // neighbours, which gives the fine web of lines across land and sea.
   const CITIES = {
-    NY: ["New York", 40.71, -74.01], TOR: ["Toronto", 43.65, -79.38], SAO: ["São Paulo", -23.55, -46.63],
-    LON: ["London", 51.51, -0.13], FRA: ["Frankfurt", 50.11, 8.68], PAR: ["Paris", 48.86, 2.35], ZRH: ["Zurich", 47.38, 8.54],
-    JNB: ["Johannesburg", -26.2, 28.05], DXB: ["Dubai", 25.2, 55.27], BOM: ["Mumbai", 19.08, 72.88], BKK: ["Bangkok", 13.76, 100.5],
-    SIN: ["Singapore", 1.35, 103.82], SHA: ["Shanghai", 31.23, 121.47], HKG: ["Hong Kong", 22.32, 114.17],
-    SEL: ["Seoul", 37.57, 126.98], TYO: ["Tokyo", 35.68, 139.69], SYD: ["Sydney", -33.87, 151.21],
+    NY: ["New York", 40.71, -74.01], TOR: ["Toronto", 43.65, -79.38], CHI: ["Chicago", 41.88, -87.63], LAX: ["Los Angeles", 34.05, -118.24],
+    YVR: ["Vancouver", 49.28, -123.12], MEX: ["Mexico City", 19.43, -99.13], BOG: ["Bogotá", 4.71, -74.07], LIM: ["Lima", -12.05, -77.04],
+    SAO: ["São Paulo", -23.55, -46.63], BUE: ["Buenos Aires", -34.6, -58.38], SCL: ["Santiago", -33.45, -70.67],
+    LON: ["London", 51.51, -0.13], PAR: ["Paris", 48.86, 2.35], FRA: ["Frankfurt", 50.11, 8.68], ZRH: ["Zurich", 47.38, 8.54],
+    MAD: ["Madrid", 40.42, -3.7], STO: ["Stockholm", 59.33, 18.07], IST: ["Istanbul", 41.01, 28.98], MOW: ["Moscow", 55.76, 37.62],
+    CAI: ["Cairo", 30.04, 31.24], LOS: ["Lagos", 6.52, 3.38], NBO: ["Nairobi", -1.29, 36.82], JNB: ["Johannesburg", -26.2, 28.05],
+    RUH: ["Riyadh", 24.71, 46.68], DXB: ["Dubai", 25.2, 55.27], KHI: ["Karachi", 24.86, 67.0], BOM: ["Mumbai", 19.08, 72.88],
+    DEL: ["Delhi", 28.61, 77.21], BKK: ["Bangkok", 13.76, 100.5], KUL: ["Kuala Lumpur", 3.14, 101.69], SIN: ["Singapore", 1.35, 103.82],
+    JKT: ["Jakarta", -6.21, 106.85], MNL: ["Manila", 14.6, 120.98], HKG: ["Hong Kong", 22.32, 114.17], SHA: ["Shanghai", 31.23, 121.47],
+    BJS: ["Beijing", 39.9, 116.4], SEL: ["Seoul", 37.57, 126.98], TYO: ["Tokyo", 35.68, 139.69], SYD: ["Sydney", -33.87, 151.21],
+    PER: ["Perth", -31.95, 115.86], AKL: ["Auckland", -36.85, 174.76], HNL: ["Honolulu", 21.31, -157.86],
   };
-  const LINKS = [["NY", "LON"], ["NY", "TOR"], ["NY", "SAO"], ["NY", "FRA"], ["NY", "TYO"], ["LON", "PAR"], ["LON", "FRA"], ["FRA", "ZRH"],
-    ["LON", "DXB"], ["LON", "JNB"], ["SAO", "JNB"], ["DXB", "BOM"], ["BOM", "SIN"], ["BKK", "SIN"], ["BKK", "HKG"], ["SIN", "HKG"],
-    ["HKG", "SHA"], ["SHA", "SEL"], ["SEL", "TYO"], ["HKG", "TYO"], ["SIN", "SYD"], ["TYO", "SYD"], ["LON", "SIN"], ["DXB", "SIN"]];
+  const CORRIDORS = [["NY", "LON"], ["NY", "FRA"], ["NY", "TYO"], ["NY", "SAO"], ["LAX", "TYO"], ["LAX", "HNL"], ["HNL", "SYD"], ["LON", "DXB"],
+    ["LON", "JNB"], ["LON", "SIN"], ["LON", "MOW"], ["SAO", "JNB"], ["SAO", "LOS"], ["DXB", "BOM"], ["DXB", "SIN"], ["BOM", "SIN"],
+    ["BKK", "SIN"], ["BKK", "HKG"], ["SIN", "HKG"], ["HKG", "SHA"], ["SHA", "TYO"], ["HKG", "TYO"], ["SIN", "SYD"], ["TYO", "SYD"],
+    ["SYD", "AKL"], ["NY", "CHI"], ["CHI", "LAX"], ["MEX", "BOG"], ["BOG", "SAO"], ["SAO", "BUE"], ["NBO", "DXB"], ["CAI", "IST"]];
   const LABELS = new Set(["NY", "LON", "FRA", "DXB", "BOM", "BKK", "SIN", "HKG", "SHA", "TYO", "SYD", "SAO"]);
 
-  // ---------- The globe: a dotted Earth (Natural Earth land, public domain) turning behind the topic cards, with the
-  // main financial centres joined by arcs and soft lights travelling along them. Day and night shading is real
-  // (sun position from the clock).
-  // Smoothness: the moving canvas covers only the globe (stars are a separate canvas drawn once), dots are
-  // batched into a few paths instead of one state change per dot, no trig per dot (angle-difference formula),
-  // and each light is placed exactly on its great circle every frame (no stepping between sample points).
+  // ---------- The globe: Natural Earth land (1:50m, public domain) filled with glowing coastlines, the hubs joined
+  // by thin arcs with soft lights travelling along them, and a night shadow from the real sun position.
+  // Smoothness: the moving canvas covers only the globe (stars are a separate canvas drawn once); land points have
+  // their sin/cos precomputed so projecting ~14,000 of them is only multiplications; each light sits exactly on its
+  // great circle every frame.
   // The canvases ignore the pointer, so every card stays clickable. Pauses when hidden / off screen; one still
   // frame under reduced motion.
   async function globe() {
     const sec = document.getElementById("topics"), grid = document.getElementById("lp-grid");
     if (!sec || sec.querySelector(".lp-globe")) return;
-    let dots;
-    try { dots = (await getJSON("data/globe-dots.json")).d; } catch (e) { return; }
+    let L, D;
+    try { [L, D] = await Promise.all([getJSON("data/globe-land.json"), getJSON("data/globe-dots.json")]); } catch (e) { return; }
     sec.classList.add("lp-sky");
     sec.insertAdjacentHTML("afterbegin", `<canvas class="lp-stars" aria-hidden="true"></canvas><canvas class="lp-globe" aria-hidden="true"></canvas>`);
     const band = document.createElement("div"); band.className = "lp-globe-band"; grid.before(band);
     const sv = sec.querySelector(".lp-stars"), cv = sec.querySelector(".lp-globe"), ctx = cv.getContext("2d");
-    const RAD = Math.PI / 180, N = dots.length / 2;
-    const vec = (lat, lon) => [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
-    // per dot: sin/cos of latitude and longitude, and its unit vector (for day/night)
+    const RAD = Math.PI / 180;
+    // land rings (delta-encoded): sin/cos of every point computed once, so a frame is only multiplications
+    const ringEnd = []; let np = 0;
+    L.r.forEach(f => { np += f.length / 2; ringEnd.push(np); });
+    const PSA = new Float32Array(np), PCA = new Float32Array(np), PSO = new Float32Array(np), PCO = new Float32Array(np);
+    { let j = 0; for (const f of L.r) { let x = 0, y = 0; for (let i = 0; i < f.length; i += 2, j++) {
+        x += f[i]; y += f[i + 1]; const lo = x / L.q * RAD, la = y / L.q * RAD;
+        PSA[j] = Math.sin(la); PCA[j] = Math.cos(la); PSO[j] = Math.sin(lo); PCO[j] = Math.cos(lo); } } }
+    const PX = new Float32Array(np), PY = new Float32Array(np), PZ = new Float32Array(np);
+    // faint texture of dots inside the land
+    const d = D.d, N = d.length / 2;
     const SLA = new Float32Array(N), CLA = new Float32Array(N), SLO = new Float32Array(N), CLO = new Float32Array(N);
-    for (let i = 0; i < N; i++) {
-      const lo = dots[2 * i] / 10 * RAD, la = dots[2 * i + 1] / 10 * RAD;
-      SLA[i] = Math.sin(la); CLA[i] = Math.cos(la); SLO[i] = Math.sin(lo); CLO[i] = Math.cos(lo);
-    }
+    for (let i = 0; i < N; i++) { const lo = d[2 * i] / 10 * RAD, la = d[2 * i + 1] / 10 * RAD; SLA[i] = Math.sin(la); CLA[i] = Math.cos(la); SLO[i] = Math.sin(lo); CLO[i] = Math.cos(lo); }
+    const vec = (lat, lon) => [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
     const city = Object.fromEntries(Object.entries(CITIES).map(([k, [name, la, lo]]) => [k, { k, name, v: vec(la * RAD, lo * RAD), ph: (la + lo) * 0.1 }]));
-    const arcs = LINKS.map(([a, b], i) => {
-      const va = city[a].v, vb = city[b].v, om = Math.acos(Math.min(1, va[0] * vb[0] + va[1] * vb[1] + va[2] * vb[2]));
-      return { va, vb, om, so: Math.sin(om), lift: 0.06 + om * 0.11, speed: 0.22 / Math.max(0.6, om), ph: (i * 0.618) % 1 };
+    const ang = (a, b) => Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+    const seen = new Set(), pairs = [];
+    const addPair = (a, b) => { const key = a < b ? a + b : b + a; if (a !== b && !seen.has(key)) { seen.add(key); pairs.push([a, b]); } };
+    CORRIDORS.forEach(([a, b]) => addPair(a, b));
+    for (const a of Object.keys(city)) Object.keys(city).filter(b => b !== a).sort((p, q) => ang(city[a].v, city[p].v) - ang(city[a].v, city[q].v)).slice(0, 2).forEach(b => addPair(a, b));
+    const arcs = pairs.map(([a, b], i) => {
+      const va = city[a].v, vb = city[b].v, om = ang(va, vb);
+      return { va, vb, om, so: Math.sin(om), lift: 0.015 + om * 0.05, speed: 0.25 / Math.max(0.5, om), ph: (i * 0.618) % 1, main: i < CORRIDORS.length };
     });
     const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let W = 0, H = 0, dpr = 1, gx = 0, gy = 0, R = 0, S = 0, cx = 0, cy = 0;     // gx,gy: globe centre in the section
-    let lonC = 100, sun = sunVec(), atm = null, ocean = null;
+    let dpr = 1, R = 0, S = 0, cx = 0, cy = 0, lonC = 60, sun = sunVec(), atm = null, ocean = null, landFill = null;
     const latC = 18 * RAD, sC = Math.sin(latC), cC = Math.cos(latC), SPIN = 7;       // degrees per second (~50 s a turn)
 
     function sunVec() {           // subsolar point: declination from the day of year, longitude from UTC time
-      const d = new Date(), doy = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5;
+      const t = new Date(), doy = (Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - Date.UTC(t.getUTCFullYear(), 0, 0)) / 864e5;
       const dec = -23.44 * Math.cos(2 * Math.PI / 365 * (doy + 10)) * RAD;
-      return vec(dec, -((d.getUTCHours() + d.getUTCMinutes() / 60) - 12) * 15 * RAD);
+      return vec(dec, -((t.getUTCHours() + t.getUTCMinutes() / 60) - 12) * 15 * RAD);
     }
     function build() {
       // the moving canvas is a square just big enough for the globe, its glow and the raised arcs
       const wide = getComputedStyle(band).display === "none";
       const host = wide ? grid : band, sr = sec.getBoundingClientRect(), g = host.getBoundingClientRect();
-      gx = g.left - sr.left + g.width / 2; gy = g.top - sr.top + g.height / 2;
-      R = wide ? Math.min(230, g.width * 0.18, g.height * 0.25) : Math.min(g.width * 0.4, g.height * 0.42, 190);
-      S = Math.ceil(R * 2.9); cx = cy = S / 2;
+      const gx = g.left - sr.left + g.width / 2, gy = g.top - sr.top + g.height / 2;
+      R = wide ? Math.min(235, g.width * 0.185, g.height * 0.255) : Math.min(g.width * 0.42, g.height * 0.42, 190);
+      S = Math.ceil(R * 2.8); cx = cy = S / 2;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       Object.assign(cv.style, { left: `${gx - S / 2}px`, top: `${gy - S / 2}px`, width: `${S}px`, height: `${S}px` });
       cv.width = cv.height = Math.round(S * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      atm = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.38);
-      atm.addColorStop(0, "rgba(70,150,255,.35)"); atm.addColorStop(0.35, "rgba(40,110,230,.12)"); atm.addColorStop(1, "rgba(20,60,160,0)");
-      ocean = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
-      ocean.addColorStop(0, "#14386e"); ocean.addColorStop(0.7, "#0a1f42"); ocean.addColorStop(1, "#071630");
+      atm = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.36);
+      atm.addColorStop(0, "rgba(60,150,255,.42)"); atm.addColorStop(0.3, "rgba(40,110,230,.14)"); atm.addColorStop(1, "rgba(20,60,160,0)");
+      ocean = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.05, cx, cy, R);
+      ocean.addColorStop(0, "#0b2a5c"); ocean.addColorStop(0.65, "#071a3c"); ocean.addColorStop(1, "#040f26");
+      landFill = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.05, cx, cy, R);
+      landFill.addColorStop(0, "rgba(95,185,255,.85)"); landFill.addColorStop(0.7, "rgba(45,130,235,.72)"); landFill.addColorStop(1, "rgba(30,95,200,.62)");
       // static stars, drawn once: over the whole section on wide screens, over the band on narrow ones
       const top = wide ? -40 : band.offsetTop - 20, hgt = wide ? sec.offsetHeight + 80 : band.offsetHeight + 40;
-      W = sec.clientWidth; H = hgt;
       Object.assign(sv.style, { top: `${top}px`, height: `${hgt}px` });
       const vw = sv.getBoundingClientRect().width, sdpr = Math.min(window.devicePixelRatio || 1, 1.5);
       sv.width = Math.round(vw * sdpr); sv.height = Math.round(hgt * sdpr);
@@ -114,13 +132,13 @@
       s2.fillStyle = "#dbe9ff";
       for (let i = 0, n = Math.round(vw * hgt / 8000); i < n; i++) { s2.globalAlpha = 0.12 + rnd() * 0.5; const z = 0.5 + rnd() * 1.1; s2.fillRect(rnd() * vw, rnd() * hgt, z, z); }
     }
-    // glow sprite for the centres and the travelling lights
+    // glow sprite for the hubs and the travelling lights
     const glow = document.createElement("canvas"); glow.width = glow.height = 64;
     { const g = glow.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-      gr.addColorStop(0, "rgba(200,255,240,1)"); gr.addColorStop(0.22, "rgba(90,240,200,.6)"); gr.addColorStop(1, "rgba(40,200,160,0)");
+      gr.addColorStop(0, "rgba(225,245,255,1)"); gr.addColorStop(0.22, "rgba(110,200,255,.6)"); gr.addColorStop(1, "rgba(50,140,255,0)");
       g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
 
-    // projection of a unit vector (earth frame) with lift h; returns [x, y, z, visible]
+    // projection of a unit vector (earth frame) with lift h; returns [x, y, z, visible] (same view as d3's)
     let sinC = 0, cosC = 1;
     function projV(v, h = 0) {
       const cl = Math.hypot(v[0], v[1]), sl = v[2], sl0 = cl ? v[1] / cl : 0, cl0 = cl ? v[0] / cl : 1;
@@ -128,72 +146,99 @@
       const x = cx + k * cl * sd, y = cy - k * (cC * sl - sC * cl * cd), z = sC * sl + cC * cl * cd;
       return [x, y, z, z > 0 || (x - cx) ** 2 + (y - cy) ** 2 > R * R];
     }
-    function arcPoint(a, f) {     // point on the great circle a.va -> a.vb at fraction f, lifted into an arc
+    function arcPoint(a, f) {
       const s1 = Math.sin((1 - f) * a.om) / a.so, s2 = Math.sin(f * a.om) / a.so;
       return projV([a.va[0] * s1 + a.vb[0] * s2, a.va[1] * s1 + a.vb[1] * s2, a.va[2] * s1 + a.vb[2] * s2], Math.sin(f * Math.PI) * a.lift);
     }
-    const NB = 5, dayP = [], nightP = [];
     let t = 0, last = 0, raf = 0, visible = true;
     function frame(ts) {
       const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
       if (!still()) { t += dt; lonC -= dt * SPIN; }
       sinC = Math.sin(lonC * RAD); cosC = Math.cos(lonC * RAD);
       ctx.clearRect(0, 0, S, S);
-      ctx.fillStyle = atm; ctx.beginPath(); ctx.arc(cx, cy, R * 1.38, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = atm; ctx.beginPath(); ctx.arc(cx, cy, R * 1.36, 0, 6.2832); ctx.fill();
       ctx.fillStyle = ocean; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill();
-      ctx.strokeStyle = "rgba(140,200,255,.35)"; ctx.lineWidth = 1; ctx.stroke();
-      // land dots, batched: 5 depth buckets x day/night = 10 fills per frame
-      for (let b = 0; b < NB; b++) { dayP[b] = new Path2D(); nightP[b] = new Path2D(); }
-      const [sx, sy, sz] = sun, ds = Math.max(1.3, R / 120), hd = ds / 2;
+      // land: project every point; points on the far side are pushed out onto the rim so each continent still
+      // closes along the edge of the globe. The coastline is stroked only where both ends are on the near side.
+      const fillP = new Path2D(), coast = new Path2D();
+      for (let i = 0; i < np; i++) {
+        const sd = PSO[i] * cosC - PCO[i] * sinC, cd = PCO[i] * cosC + PSO[i] * sinC;
+        let x = R * PCA[i] * sd, y = -R * (cC * PSA[i] - sC * PCA[i] * cd); const z = sC * PSA[i] + cC * PCA[i] * cd;
+        if (z < 0) { const k = R / (Math.hypot(x, y) || 1); x *= k; y *= k; }
+        PX[i] = cx + x; PY[i] = cy + y; PZ[i] = z;
+      }
+      for (let r = 0, a = 0; r < ringEnd.length; a = ringEnd[r++]) {
+        const b = ringEnd[r];
+        let any = false; for (let i = a; i < b; i++) if (PZ[i] > 0) { any = true; break; }
+        if (!any) continue;
+        fillP.moveTo(PX[a], PY[a]);
+        for (let i = a + 1; i < b; i++) fillP.lineTo(PX[i], PY[i]);
+        fillP.closePath();
+        for (let i = a; i < b; i++) {
+          const j = i + 1 < b ? i + 1 : a;
+          if (PZ[i] > 0 && PZ[j] > 0) { coast.moveTo(PX[i], PY[i]); coast.lineTo(PX[j], PY[j]); }
+        }
+      }
+      ctx.fillStyle = landFill; ctx.fill(fillP);
+      ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(90,200,255,.22)"; ctx.lineWidth = 5; ctx.stroke(coast);
+      ctx.strokeStyle = "rgba(120,215,255,.35)"; ctx.lineWidth = 2; ctx.stroke(coast);
+      ctx.strokeStyle = "rgba(200,245,255,.95)"; ctx.lineWidth = 0.9; ctx.stroke(coast);
+      // texture: faint dots on the near side
+      const tex = new Path2D(), ds = Math.max(1, R / 170);
       for (let i = 0; i < N; i++) {
-        const sd = SLO[i] * cosC - CLO[i] * sinC, cd = CLO[i] * cosC + SLO[i] * sinC;
-        const z = sC * SLA[i] + cC * CLA[i] * cd;
-        if (z <= 0) continue;
-        const x = cx + R * CLA[i] * sd, y = cy - R * (cC * SLA[i] - sC * CLA[i] * cd);
-        const lit = CLA[i] * CLO[i] * sx + CLA[i] * SLO[i] * sy + SLA[i] * sz;
-        (lit > 0 ? dayP : nightP)[Math.min(NB - 1, (z * NB) | 0)].rect(x - hd, y - hd, ds, ds);
+        const sd = SLO[i] * cosC - CLO[i] * sinC, cd = CLO[i] * cosC + SLO[i] * sinC, z = sC * SLA[i] + cC * CLA[i] * cd;
+        if (z <= 0.1) continue;
+        tex.rect(cx + R * CLA[i] * sd - ds / 2, cy - R * (cC * SLA[i] - sC * CLA[i] * cd) - ds / 2, ds, ds);
       }
-      for (let b = 0; b < NB; b++) {
-        const depth = 0.3 + 0.7 * (b + 0.5) / NB;
-        ctx.globalAlpha = depth * 0.95; ctx.fillStyle = "rgb(175,230,255)"; ctx.fill(dayP[b]);
-        ctx.globalAlpha = depth * 0.55; ctx.fillStyle = "rgb(90,130,210)"; ctx.fill(nightP[b]);
+      ctx.globalAlpha = 0.3; ctx.fillStyle = "#dff4ff"; ctx.fill(tex); ctx.globalAlpha = 1;
+      // night: a soft shadow over the side facing away from the sun (terminator from the real sun position)
+      const sv0 = projV(sun), vx = sv0[0] - cx, vy = sv0[1] - cy, sd = Math.hypot(vx, vy) / R;
+      if (sd > 1e-3) {
+        const ux = vx / (sd * R), uy = vy / (sd * R), u0 = -sv0[2];               // terminator at u0 along the sun axis
+        const gr = ctx.createLinearGradient(cx - ux * R, cy - uy * R, cx + ux * R, cy + uy * R), p = (u0 + 1) / 2;
+        gr.addColorStop(0, "rgba(2,8,22,.6)"); gr.addColorStop(Math.max(0, Math.min(1, p - 0.06)), "rgba(2,8,22,.5)");
+        gr.addColorStop(Math.max(0, Math.min(1, p + 0.08)), "rgba(2,8,22,0)"); gr.addColorStop(1, "rgba(2,8,22,0)");
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill();
       }
-      ctx.globalAlpha = 1;
-      // network arcs: one path, one stroke
-      const net = new Path2D();
+      // rim light
+      ctx.strokeStyle = "rgba(140,210,255,.45)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.stroke();
+      // the web of links: one path for the thin lines, one for the main corridors
+      const thin = new Path2D(), main = new Path2D();
       for (const a of arcs) {
         let prev = null;
-        for (let k = 0; k <= 36; k++) {
-          const p = arcPoint(a, k / 36);
-          if (prev && p[3] && prev[3]) { net.moveTo(prev[0], prev[1]); net.lineTo(p[0], p[1]); }
+        for (let k = 0, n = a.om > 1 ? 40 : 20; k <= n; k++) {
+          const p = arcPoint(a, k / n);
+          if (prev && p[3] && prev[3]) { const P = a.main ? main : thin; P.moveTo(prev[0], prev[1]); P.lineTo(p[0], p[1]); }
           prev = p;
         }
       }
-      ctx.strokeStyle = "rgba(127,220,255,.28)"; ctx.lineWidth = 1.1; ctx.stroke(net);
-      // travelling lights: exact position every frame, with a short fading tail
+      ctx.lineWidth = 0.7; ctx.strokeStyle = "rgba(130,200,255,.28)"; ctx.stroke(thin);
+      ctx.lineWidth = 1; ctx.strokeStyle = "rgba(150,215,255,.42)"; ctx.stroke(main);
+      // travelling lights: exact position every frame, short fading tail, fade in and out at the ends
       for (const a of arcs) {
-        const f = (t * a.speed + a.ph) % 1;
-        for (let k = 5; k >= 0; k--) {
-          const ff = f - k * 0.014; if (ff < 0) continue;
+        const f = (t * a.speed + a.ph) % 1, fade = Math.sin(f * Math.PI);
+        for (let k = 4; k >= 0; k--) {
+          const ff = f - k * 0.016; if (ff < 0) continue;
           const p = arcPoint(a, ff); if (!p[3]) continue;
-          const s = k ? 7 - k : 13;
-          ctx.globalAlpha = (k ? 0.5 - k * 0.08 : 1) * Math.sin(f * Math.PI);    // fade in at the start, out at the end
+          const s = k ? 6 - k : (a.main ? 12 : 9);
+          ctx.globalAlpha = (k ? 0.45 - k * 0.09 : 1) * fade;
           ctx.drawImage(glow, p[0] - s / 2, p[1] - s / 2, s, s);
         }
       }
-      // centres
+      // hubs and labels
       ctx.font = "600 11.5px Sarabun, system-ui, sans-serif"; ctx.textBaseline = "middle";
       const boxes = [];
       for (const c of Object.values(city)) {
         const [x, y, z] = projV(c.v);
         if (z <= 0.05) continue;
-        const s = 14 + 4 * Math.sin(t * 2 + c.ph);
+        const s = (LABELS.has(c.k) ? 15 : 10) + 3 * Math.sin(t * 2 + c.ph);
         ctx.globalAlpha = Math.min(1, z * 1.6); ctx.drawImage(glow, x - s / 2, y - s / 2, s, s);
-        ctx.fillStyle = "#eafff7"; ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#f0fbff"; ctx.beginPath(); ctx.arc(x, y, LABELS.has(c.k) ? 2 : 1.4, 0, 6.2832); ctx.fill();
         if (R > 140 && LABELS.has(c.k) && z > 0.25) {
           const w = ctx.measureText(c.name).width, bx = [x + 7, y - 14, x + 9 + w, y];
           if (!boxes.some(o => bx[0] < o[2] && o[0] < bx[2] && bx[1] < o[3] && o[1] < bx[3])) {
-            boxes.push(bx); ctx.globalAlpha = Math.min(0.9, (z - 0.25) * 2.5); ctx.fillStyle = "#dcfff1"; ctx.fillText(c.name, x + 7, y - 7);
+            boxes.push(bx); ctx.globalAlpha = Math.min(0.9, (z - 0.25) * 2.5); ctx.fillStyle = "#e6f6ff"; ctx.fillText(c.name, x + 7, y - 7);
           }
         }
       }
