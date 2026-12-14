@@ -21,3 +21,5 @@ cd site && python -m http.server 8000   # open http://localhost:8000
 ```
 
 If a symbol cannot be fetched, the previous data file is kept. Data is for analysis only, not investment advice.
+
+The landing-page globe uses `site/data/globe-dots.json`, generated once by `scripts/make_globe_dots.py` from Natural Earth 1:110m land (public domain). It is not part of the daily update.

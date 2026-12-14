@@ -14,60 +14,6 @@
   };
   const icon = k => `<svg class="lp-ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 
-  // hero background: real S&P 500 path (last ~3 months) drawn as a faint area
-  // hero background: the real S&P 500 daily candles of the last ~3 months build in one by one,
-  // EMA50 draws along, and the last candle "trades" (a gentle flicker) with a last-price line.
-  // Drawn in CSS pixels (viewBox = element size) and redrawn without animation on resize.
-  let heroData = null;
-  function heroCandles(A, S, animate) {
-    const svg = document.getElementById("lp-bg"), hero = svg.parentElement;
-    const W = hero.clientWidth, H = hero.clientHeight;
-    if (!A || !W || !H) return;
-    const b = A.bars, N = Math.min(66, b.t.length), s0 = b.t.length - N;
-    const o = b.o.slice(s0), h = b.h.slice(s0), l = b.l.slice(s0), c = b.c.slice(s0), e = b.ema50.slice(s0);
-    const wide = W > 900, x0 = wide ? W * 0.40 : 16, x1 = W - (wide ? 150 : 16);
-    const lo = Math.min(...l, ...e), hi = Math.max(...h, ...e);
-    const y = d3.scaleLinear([lo, hi], [H - 26, wide ? 70 : 150]);
-    const step = (x1 - x0) / N, bw = Math.max(2, step * 0.62);
-    const xc = i => x0 + step * (i + 0.5);
-    const g = [];
-    for (let i = 0; i < N; i++) {
-      const up = c[i] >= o[i], top = y(Math.max(o[i], c[i])), bh = Math.max(1.5, Math.abs(y(o[i]) - y(c[i])));
-      const live = i === N - 1 ? " live" : "";
-      g.push(`<g class="cd ${up ? "up" : "dn"}${live}" style="--k:${i}"><line x1="${xc(i).toFixed(1)}" x2="${xc(i).toFixed(1)}" y1="${y(h[i]).toFixed(1)}" y2="${y(l[i]).toFixed(1)}"/>`
-        + `<rect x="${(xc(i) - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="1"/></g>`);
-    }
-    const ema = d3.line().x((v, i) => xc(i)).y(v => y(v)).curve(d3.curveMonotoneX)(e);
-    const last = c[N - 1], ly = y(last), a = S && S.assets.find(x => x.id === "SPX");
-    const chg = a && a.chg1d != null ? `${a.chg1d >= 0 ? "▲" : "▼"} ${(Math.abs(a.chg1d) * 100).toFixed(2)}%` : "";
-    const lab = wide ? `<g class="lp-lastlab ${a && a.chg1d < 0 ? "dn" : "up"}"><rect x="${x1 + 10}" y="${(ly - 21).toFixed(1)}" width="128" height="42" rx="7"/>
-        <text x="${x1 + 20}" y="${(ly - 5).toFixed(1)}" class="n">S&amp;P 500</text><text x="${x1 + 20}" y="${(ly + 13).toFixed(1)}" class="v">${last.toLocaleString("en-US", { maximumFractionDigits: 2 })} <tspan>${chg}</tspan></text></g>` : "";
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.setAttribute("class", `lp-bg${animate ? " anim" : ""}`);
-    svg.innerHTML = `<g class="lp-candles">${g.join("")}</g>
-      <path class="lp-ema" pathLength="1" d="${ema}"/>
-      <line class="lp-lastln" x1="${x0}" x2="${x1 + 8}" y1="${ly.toFixed(1)}" y2="${ly.toFixed(1)}"/>
-      <circle class="lp-lastdot" cx="${xc(N - 1).toFixed(1)}" cy="${ly.toFixed(1)}" r="3.5"/>${lab}
-      ${wide ? `<text class="lp-emalab" x="${x0}" y="${(y(e[0]) - 8).toFixed(1)}">EMA50</text>` : ""}`;
-  }
-  async function heroBg(S) {
-    try { heroData = await getJSON("data/assets/SPX.json"); } catch (e) { return; }
-    heroCandles(heroData, S, true);
-    let t;
-    window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => heroCandles(heroData, S, false), 150); });
-    // pause the endless animations while the tab is hidden
-    document.addEventListener("visibilitychange", () => document.body.classList.toggle("lp-paused", document.hidden));
-  }
-
-  function tape(S) {
-    const ids = ["SPX", "NDX", "SXXP", "NI225", "HSI", "SET", "US10Y", "DXY", "USDTHB", "XAUUSD", "BRENT", "VIX"];
-    const by = Object.fromEntries(S.assets.map(a => [a.id, a]));
-    document.getElementById("lp-tape").innerHTML = `<div class="lp-tape-inner">${ids.filter(i => by[i]).map(i => {
-      const a = by[i], d = dirOf(a);
-      return `<a class="lp-tk" href="chart.html?s=${encodeURIComponent(a.id)}"><span class="n">${esc(a.name)}</span><span class="v">${levelText(a)}</span><span class="c ${d}">${chgText(a)}</span></a>`;
-    }).join("")}</div>`;
-  }
-
   // market snapshot inside the featured Technical card
   function marketList(S) {
     const ids = ["SPX", "NDX", "RUT", "SXXP", "NI225", "HSI", "CSI300", "KOSPI", "SENSEX", "SET", "US10Y", "US02Y", "DXY", "USDTHB", "XAUUSD", "BRENT", "VIX"];
@@ -89,173 +35,227 @@
     </article>`;
   }
 
-  // Interactive galaxy behind the topic cards (canvas). Thousands of stars sit on spiral arms that turn
-  // slowly (inner stars faster). The pointer pushes nearby stars aside and drags them along its path; each
-  // star springs back to its place in the arm. Near and far stars shift by different amounts (parallax).
-  // Pauses when the tab is hidden or the section is off screen; a single still frame under reduced motion.
-  function galaxy() {
-    const sec = document.getElementById("topics"), grid = document.getElementById("lp-grid");
-    if (!sec || sec.querySelector(".lp-galaxy")) return;
-    sec.classList.add("lp-sky");
-    sec.insertAdjacentHTML("afterbegin", `<canvas class="lp-galaxy" aria-hidden="true"></canvas><span class="lp-shoot"></span><span class="lp-shoot s2"></span>`);
-    const cv = sec.querySelector(".lp-galaxy"), ctx = cv.getContext("2d");
-    let seed = 11;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const gauss = () => { let u = 0; for (let i = 0; i < 4; i++) u += rnd(); return u / 2 - 1; };   // ~N(0, .58), range -1..1
-    // palette: core warm white -> blue -> teal / violet in the arms
-    const COLORS = ["255,236,200", "190,215,255", "120,170,255", "110,235,210", "175,140,255"];
-    let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, R = 0, stars = [], field = [];
-    const mouse = { x: -1e4, y: -1e4, vx: 0, vy: 0, px: null, py: null, inside: false };
-    const ARMS = 4, TILT = 0.5, ROT = -0.32;            // ellipse squash and tilt of the disc
-    // The whole disc turns as one piece (about 3.5 min a turn). Inner stars must NOT turn faster than outer ones:
-    // that winds the arms tighter every turn and after a few minutes the spiral smears into a solid disc.
-    const SPIN = 0.03;
-    const cosR = Math.cos(ROT), sinR = Math.sin(ROT);
+  // ---------- Markets of the world: regular trading sessions (local time) of the main exchanges.
+  // Holidays and special sessions are not known here, so the globe shows "regular hours", not a live feed.
+  // Sources checked Dec 2026: TSE closes 15:30 since Nov 2024 (JPX); SET afternoon starts 14:00 since Mar 2024;
+  // B3 hours shift with US/EU daylight saving, ~10:00-17:00 Brasília.
+  const MARKETS = [
+    ["New York", 40.71, -74.01, "America/New_York", [[570, 960]]],
+    ["Toronto", 43.65, -79.38, "America/Toronto", [[570, 960]]],
+    ["São Paulo", -23.55, -46.63, "America/Sao_Paulo", [[600, 1020]]],
+    ["London", 51.51, -0.13, "Europe/London", [[480, 990]]],
+    ["Frankfurt", 50.11, 8.68, "Europe/Berlin", [[540, 1050]]],
+    ["Paris", 48.86, 2.35, "Europe/Paris", [[540, 1050]]],
+    ["Zurich", 47.38, 8.54, "Europe/Zurich", [[540, 1050]]],
+    ["Johannesburg", -26.2, 28.05, "Africa/Johannesburg", [[540, 1020]]],
+    ["Mumbai", 19.08, 72.88, "Asia/Kolkata", [[555, 930]]],
+    ["Bangkok", 13.76, 100.5, "Asia/Bangkok", [[600, 750], [840, 990]]],
+    ["Singapore", 1.35, 103.82, "Asia/Singapore", [[540, 720], [780, 1020]]],
+    ["Shanghai", 31.23, 121.47, "Asia/Shanghai", [[570, 690], [780, 900]]],
+    ["Hong Kong", 22.32, 114.17, "Asia/Hong_Kong", [[570, 720], [780, 960]]],
+    ["Seoul", 37.57, 126.98, "Asia/Seoul", [[540, 930]]],
+    ["Tokyo", 35.68, 139.69, "Asia/Tokyo", [[540, 690], [750, 930]]],
+    ["Sydney", -33.87, 151.21, "Australia/Sydney", [[600, 960]]],
+  ].map(([name, lat, lon, tz, ses]) => ({ name, lat, lon, tz, ses }));
+  // for testing: ?at=2026-12-14T15:00:00Z pretends the page is opened at that moment
+  const AT = (() => { const q = new URLSearchParams(location.search).get("at"); const d = q && new Date(q); return d && !isNaN(d) ? d.getTime() - Date.now() : 0; })();
+  const now = () => new Date(Date.now() + AT);
+  // offset of a zone from UTC (minutes) at a given moment, via Intl (handles daylight saving)
+  function tzOffset(tz, d) {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(d).map(x => [x.type, x.value]));
+    return (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - Math.floor(d.getTime() / 60000) * 60000) / 60000;
+  }
+  function isOpen(m, t, off) {
+    const l = new Date(t + off * 60000), wd = l.getUTCDay(), mins = l.getUTCHours() * 60 + l.getUTCMinutes();
+    return wd >= 1 && wd <= 5 && m.ses.some(([a, b]) => mins >= a && mins < b);
+  }
+  function marketStatus() {
+    const d = now(), t = d.getTime();
+    MARKETS.forEach(m => { m.off = tzOffset(m.tz, d); m.open = isOpen(m, t, m.off); });
+    const open = MARKETS.filter(m => m.open);
+    let next = null;
+    if (!open.length) {
+      for (let k = 5; k <= 4 * 24 * 60 && !next; k += 5) { const m = MARKETS.find(m => isOpen(m, t + k * 60000, m.off)); if (m) next = { m, k }; }
+    }
+    return { open, next };
+  }
+  function statusLine(s) {
+    const el = document.getElementById("lp-markets"); if (!el) return;
+    const hm = k => k >= 60 ? `${Math.floor(k / 60)} ชม.${k % 60 ? ` ${k % 60} นาที` : ""}` : `${k} นาที`;
+    el.innerHTML = s.open.length
+      ? `<span class="dot on"></span><span class="nw">ตลาดที่เปิดอยู่ตอนนี้ <b>${s.open.length}</b> แห่ง:</span> ${s.open.map(m => esc(m.name)).join(" · ")}`
+      : `<span class="dot"></span>ตลาดหุ้นหลักปิดทั้งหมด${s.next ? ` · ${esc(s.next.m.name)} เปิดในอีก ${hm(s.next.k)}` : ""}`;
+    el.title = "ตามเวลาทำการปกติของแต่ละตลาด ไม่รวมวันหยุดนักขัตฤกษ์";
+  }
 
+  // ---------- The globe: a dotted Earth (Natural Earth land, public domain) turning slowly behind the topic cards.
+  // Day and night are real (sun position from the clock). Exchanges glow while in their regular session and the
+  // open ones are joined by arcs. Drawn on a canvas that ignores the pointer, so every card stays clickable.
+  // Pauses when the tab is hidden or the globe is off screen; one still frame under reduced motion.
+  async function globe() {
+    const sec = document.getElementById("topics"), grid = document.getElementById("lp-grid");
+    if (!sec || sec.querySelector(".lp-globe")) return;
+    let dots;
+    try { dots = (await getJSON("data/globe-dots.json")).d; } catch (e) { return; }
+    sec.classList.add("lp-sky");
+    sec.insertAdjacentHTML("afterbegin", `<canvas class="lp-globe" aria-hidden="true"></canvas>`);
+    const band = document.createElement("div"); band.className = "lp-globe-band"; grid.before(band);
+    const cv = sec.querySelector(".lp-globe"), ctx = cv.getContext("2d");
+    const RAD = Math.PI / 180, N = dots.length / 2;
+    const LON = new Float32Array(N), LAT = new Float32Array(N);
+    for (let i = 0; i < N; i++) { LON[i] = dots[2 * i] / 10 * RAD; LAT[i] = dots[2 * i + 1] / 10 * RAD; }
+    const sinLat = LAT.map(Math.sin), cosLat = LAT.map(Math.cos);
+    const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, R = 0, stars = [];
+    let status = marketStatus(), sun = sunVec();
+    statusLine(status);
+    // start facing the open markets (or Bangkok when none is open)
+    const mean = a => Math.atan2(a.reduce((s, m) => s + Math.sin(m.lon * RAD), 0), a.reduce((s, m) => s + Math.cos(m.lon * RAD), 0)) / RAD;
+    let lonC = status.open.length ? mean(status.open) : 100;
+    const latC = 18 * RAD, sC = Math.sin(latC), cC = Math.cos(latC), SPIN = 2;        // degrees per second (one turn in 3 min)
+
+    function sunVec() {           // subsolar point: declination from the day of year, longitude from UTC time
+      const d = now(), doy = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5;
+      const dec = -23.44 * Math.cos(2 * Math.PI / 365 * (doy + 10)) * RAD;
+      const lon = -((d.getUTCHours() + d.getUTCMinutes() / 60) - 12) * 15 * RAD;
+      return [Math.cos(dec) * Math.cos(lon), Math.cos(dec) * Math.sin(lon), Math.sin(dec)];
+    }
+    // orthographic projection; returns [x, y, z] with z > 0 on the near side
+    function proj(sl, cl, lon, h = 0) {
+      const d = lon - lonC * RAD, k = R * (1 + h);
+      return [cx + k * cl * Math.sin(d), cy - k * (cC * sl - sC * cl * Math.cos(d)), sC * sl + cC * cl * Math.cos(d)];
+    }
     function build() {
       const r = cv.getBoundingClientRect();
-      W = r.width; H = r.height; dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      W = r.width; H = r.height; dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const g = grid.getBoundingClientRect();
+      const wide = getComputedStyle(band).display === "none";
+      const g = (wide ? grid : band).getBoundingClientRect();
       cx = g.left - r.left + g.width / 2; cy = g.top - r.top + g.height / 2;
-      R = Math.min(W * 0.46, 760);
-      seed = 11;
-      const n = W < 700 ? 900 : W < 1180 ? 1800 : 3200;
-      stars = [];
-      for (let i = 0; i < n; i++) {
-        const core = rnd() < 0.18;
-        const d = core ? Math.abs(gauss()) * 0.22 : Math.pow(rnd(), 0.75);        // 0 centre .. 1 edge
-        const arm = Math.floor(rnd() * ARMS);
-        const th = arm * Math.PI * 2 / ARMS + d * 5.2 + gauss() * (0.35 + d * 0.25);
-        const z = 0.35 + rnd() * 0.65;                                           // depth: 1 = near
-        const ci = d < 0.12 ? 0 : d < 0.3 ? (rnd() < .6 ? 1 : 0) : [1, 2, 2, 3, 4][Math.floor(rnd() * 5)];
-        stars.push({ d, th, z, ci, s: (core ? 1.5 : 1.0) + rnd() * 1.8 * z, a: 0.55 + rnd() * 0.45, glow: rnd() < 0.07, ph: rnd() * 6.28, tw: 0.6 + rnd() * 2,
-          dx: 0, dy: 0, vx: 0, vy: 0, x: 0, y: 0 });
-      }
-      // a sparse field of background stars across the whole sky
-      stars.sort((p, q) => p.ci - q.ci);
-      field = [];
-      for (let i = 0; i < (W < 700 ? 90 : 220); i++)
-        field.push({ x: rnd() * W, y: rnd() * H, z: 0.2 + rnd() * 0.5, s: 0.5 + rnd() * 1.1, a: 0.2 + rnd() * 0.6, ph: rnd() * 6.28, tw: 0.5 + rnd() * 1.5, dx: 0, dy: 0, vx: 0, vy: 0 });
+      R = wide ? Math.min(230, g.width * 0.18, g.height * 0.25) : Math.min(g.width * 0.4, g.height * 0.42, 190);
+      let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      stars = Array.from({ length: Math.round(W * H / 9000) }, () => [rnd() * W, rnd() * H, 0.4 + rnd() * 1.1, 0.15 + rnd() * 0.5, rnd() * 6.28]);
     }
+    // soft glow sprite for open exchanges
+    const glow = document.createElement("canvas"); glow.width = glow.height = 64;
+    { const g = glow.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, "rgba(160,255,225,1)"); gr.addColorStop(0.25, "rgba(80,240,190,.55)"); gr.addColorStop(1, "rgba(40,200,160,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
 
     let t = 0, last = 0, raf = 0, visible = true;
-    // eased pointer state: parallax offset and pointer influence glide in and out instead of jumping
-    // when the cursor enters or leaves the galaxy
-    const par = { x: 0, y: 0 }; let inf = 0;
-    const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    function step(s, hx, hy, k) {
-      // pointer: push away inside a radius, plus drag along the pointer's motion
-      const ex = hx + s.dx - mouse.x, ey = hy + s.dy - mouse.y, d2 = ex * ex + ey * ey, RAD = 120;
-      if (d2 < RAD * RAD) {
-        const d = Math.sqrt(d2) || 1, f = (1 - d / RAD);
-        s.vx += ((ex / d) * f * f * 1.6 * k + mouse.vx * f * 0.02) * inf;
-        s.vy += ((ey / d) * f * f * 1.6 * k + mouse.vy * f * 0.02) * inf;
-      }
-      s.vx += -s.dx * 0.06; s.vy += -s.dy * 0.06;           // spring home (stiff: stars settle back quickly)
-      s.vx *= 0.8; s.vy *= 0.8;
-      s.dx += s.vx; s.dy += s.vy;
-    }
     function frame(ts) {
-      const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016; last = ts;
-      if (!still()) t += dt;
-      mouse.vx *= 0.7; mouse.vy *= 0.7;
+      const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
+      if (!still()) { t += dt; lonC -= dt * SPIN; }
       ctx.clearRect(0, 0, W, H);
-      // soft core glow
-      const ease = 1 - Math.exp(-dt * 2.2);                                  // ~0.5 s glide
-      par.x += ((mouse.inside ? mouse.x - cx : 0) - par.x) * ease;
-      par.y += ((mouse.inside ? mouse.y - cy : 0) - par.y) * ease;
-      inf += ((mouse.inside ? 1 : 0) - inf) * (1 - Math.exp(-dt * 3));
-      const pxm = par.x, pym = par.y;
-      const gx = cx - pxm * 0.012, gy = cy - pym * 0.012;
-      let grd = ctx.createRadialGradient(gx, gy, 0, gx, gy, R * 0.55);
-      grd.addColorStop(0, "rgba(255,225,180,.42)"); grd.addColorStop(0.18, "rgba(150,170,255,.22)"); grd.addColorStop(0.5, "rgba(90,120,255,.08)"); grd.addColorStop(1, "rgba(40,60,140,0)");
-      ctx.fillStyle = grd; ctx.beginPath(); ctx.ellipse(gx, gy, R * 0.55, R * 0.55 * TILT * 1.3, ROT, 0, Math.PI * 2); ctx.fill();
-      ctx.globalCompositeOperation = "lighter";
-      // faint dust lanes along the arms
-      for (let k = 0; k < ARMS; k++) {
+      // background stars
+      ctx.fillStyle = "#dbe9ff";
+      for (const [x, y, s, a, ph] of stars) { ctx.globalAlpha = a * (0.7 + 0.3 * Math.sin(t * 0.8 + ph)); ctx.fillRect(x, y, s, s); }
+      ctx.globalAlpha = 1;
+      // atmosphere and ocean
+      let gr = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.35);
+      gr.addColorStop(0, "rgba(70,150,255,.35)"); gr.addColorStop(0.35, "rgba(40,110,230,.12)"); gr.addColorStop(1, "rgba(20,60,160,0)");
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, R * 1.35, 0, 6.2832); ctx.fill();
+      gr = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+      gr.addColorStop(0, "#14386e"); gr.addColorStop(0.7, "#0a1f42"); gr.addColorStop(1, "#071630");
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = "rgba(140,200,255,.35)"; ctx.lineWidth = 1; ctx.stroke();
+      // land dots: day side bright, night side dim; back side hidden
+      const [sx, sy, sz] = sun, ds = Math.max(1.3, R / 120);
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.fillStyle = pass ? "rgb(175,230,255)" : "rgb(90,130,210)";
+        for (let i = 0; i < N; i++) {
+          const [x, y, z] = proj(sinLat[i], cosLat[i], LON[i]);
+          if (z <= 0) continue;
+          const lit = cosLat[i] * Math.cos(LON[i]) * sx + cosLat[i] * Math.sin(LON[i]) * sy + sinLat[i] * sz;
+          if ((lit > 0) !== !!pass) continue;
+          ctx.globalAlpha = (0.25 + 0.75 * z) * (pass ? 0.55 + 0.45 * Math.min(1, lit * 3) : 0.55);
+          ctx.fillRect(x - ds / 2, y - ds / 2, ds, ds);
+        }
+      }
+      ctx.globalAlpha = 1;
+      // arcs between open markets, west to east, with a light travelling along each
+      const open = status.open.slice().sort((a, b) => a.lon - b.lon);
+      ctx.lineWidth = 1.3;
+      for (let j = 0; j + 1 < open.length; j++) {
+        const a = open[j], b = open[j + 1];
+        const va = [Math.cos(a.lat * RAD) * Math.cos(a.lon * RAD), Math.cos(a.lat * RAD) * Math.sin(a.lon * RAD), Math.sin(a.lat * RAD)];
+        const vb = [Math.cos(b.lat * RAD) * Math.cos(b.lon * RAD), Math.cos(b.lat * RAD) * Math.sin(b.lon * RAD), Math.sin(b.lat * RAD)];
+        const om = Math.acos(Math.min(1, va[0] * vb[0] + va[1] * vb[1] + va[2] * vb[2]));
+        if (om < 0.02) continue;
+        const pts = [];
+        for (let k = 0; k <= 32; k++) {
+          const f = k / 32, s1 = Math.sin((1 - f) * om) / Math.sin(om), s2 = Math.sin(f * om) / Math.sin(om);
+          const v = [va[0] * s1 + vb[0] * s2, va[1] * s1 + vb[1] * s2, va[2] * s1 + vb[2] * s2];
+          const sl = v[2], cl = Math.hypot(v[0], v[1]), lon = Math.atan2(v[1], v[0]), h = Math.sin(f * Math.PI) * (0.05 + om * 0.12);
+          const p = proj(sl, cl, lon, h);
+          p.push(p[2] > 0 || Math.hypot(p[0] - cx, p[1] - cy) > R);        // visible: near side, or lifted past the rim
+          pts.push(p);
+        }
+        ctx.strokeStyle = "rgba(127,245,210,.45)";
         ctx.beginPath();
-        for (let d = 0.08; d <= 1; d += 0.02) {
-          const ang = k * Math.PI * 2 / ARMS + d * 5.2 + t * SPIN;
-          const ex = Math.cos(ang) * d * R, ey = Math.sin(ang) * d * R * TILT;
-          const x = cx + ex * cosR - ey * sinR - pxm * 0.03, y = cy + ex * sinR + ey * cosR - pym * 0.03;
-          d === 0.08 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = "rgba(120,160,255,.05)"; ctx.lineWidth = 46; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
-        ctx.strokeStyle = "rgba(150,190,255,.05)"; ctx.lineWidth = 16; ctx.stroke();
+        for (let k = 1; k < pts.length; k++) if (pts[k][3] && pts[k - 1][3]) { ctx.moveTo(pts[k - 1][0], pts[k - 1][1]); ctx.lineTo(pts[k][0], pts[k][1]); }
+        ctx.stroke();
+        const q = pts[Math.floor(((t * 0.35 + j * 0.37) % 1) * 32)];
+        if (q && q[3]) { ctx.drawImage(glow, q[0] - 7, q[1] - 7, 14, 14); }
       }
-      for (const s of field) {
-        const hx = s.x - pxm * 0.02 * s.z, hy = s.y - pym * 0.02 * s.z;
-        step(s, hx, hy, 0.6);
-        ctx.globalAlpha = s.a * (0.55 + 0.45 * Math.sin(t * s.tw + s.ph));
-        ctx.fillStyle = "rgb(220,235,255)";
-        ctx.fillRect(hx + s.dx, hy + s.dy, s.s, s.s);
-      }
-      let cur = -1;
-      {
-        for (const s of stars) {
-          if (s.ci !== cur) { cur = s.ci; ctx.fillStyle = `rgb(${COLORS[cur]})`; }
-          const ang = s.th + t * SPIN + 0.04 * Math.sin(t * s.tw * 0.25 + s.ph);   // rigid turn + a small bounded sway
-          const r = s.d * R, ex = Math.cos(ang) * r, ey = Math.sin(ang) * r * TILT;
-          const hx = cx + ex * cosR - ey * sinR - pxm * 0.035 * s.z, hy = cy + ex * sinR + ey * cosR - pym * 0.035 * s.z;
-          step(s, hx, hy, 1);
-          const sp = Math.min(1, Math.hypot(s.vx, s.vy) / 6);                // stars that move glow brighter
-          ctx.globalAlpha = Math.min(1, s.a * (0.6 + 0.4 * Math.sin(t * s.tw + s.ph)) + sp * 0.5);
-          const z = s.s + sp * 1.2;
-          ctx.fillRect(hx + s.dx - z / 2, hy + s.dy - z / 2, z, z);
-          if (s.glow) { ctx.globalAlpha *= 0.18; ctx.beginPath(); ctx.arc(hx + s.dx, hy + s.dy, z * 3.2, 0, 6.283); ctx.fill(); }
+      // exchanges
+      ctx.font = "600 11.5px Sarabun, system-ui, sans-serif"; ctx.textBaseline = "middle";
+      const boxes = [];                                     // labels already placed: skip one that would overlap
+      for (const m of MARKETS) {
+        const [x, y, z] = proj(Math.sin(m.lat * RAD), Math.cos(m.lat * RAD), m.lon * RAD);
+        if (z <= 0.05) continue;
+        if (m.open) {
+          const s = 16 + 6 * Math.sin(t * 2.4 + m.lon);
+          ctx.globalAlpha = Math.min(1, z * 1.5); ctx.drawImage(glow, x - s / 2, y - s / 2, s, s);
+          ctx.fillStyle = "#eafff7"; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 6.2832); ctx.fill();
+          if (R > 140) {
+            const w = ctx.measureText(m.name).width, b = [x + 7, y - 14, x + 9 + w, y];
+            if (!boxes.some(o => b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3])) {
+              boxes.push(b); ctx.fillStyle = "rgba(220,255,240,.9)"; ctx.fillText(m.name, x + 7, y - 7);
+            }
+          }
+        } else {
+          ctx.globalAlpha = 0.6 * z; ctx.strokeStyle = "#9fb6d8"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.2832); ctx.stroke();
         }
       }
-      ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
       raf = (visible && !document.hidden && !still()) ? requestAnimationFrame(frame) : 0;
     }
     const start = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
-
-    let lastCX = null, lastCY = null;
-    // scrolling moves the galaxy under a resting cursor: refresh the position without adding velocity
-    window.addEventListener("scroll", () => {
-      if (lastCX == null) return;
-      const r = cv.getBoundingClientRect(), x = lastCX - r.left, y = lastCY - r.top;
-      mouse.inside = x >= 0 && y >= 0 && x <= r.width && y <= r.height;
-      mouse.x = mouse.px = x; mouse.y = mouse.py = y;
-    }, { passive: true });
-    window.addEventListener("pointermove", ev => {
-      lastCX = ev.clientX; lastCY = ev.clientY;
-      const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
-      mouse.inside = x >= 0 && y >= 0 && x <= r.width && y <= r.height;
-      const cl = v => Math.max(-30, Math.min(30, v));                       // a fast first move cannot fling the stars
-      if (mouse.px != null) { mouse.vx = mouse.vx * 0.5 + cl(x - mouse.px) * 0.5; mouse.vy = mouse.vy * 0.5 + cl(y - mouse.py) * 0.5; }
-      mouse.px = x; mouse.py = y; mouse.x = x; mouse.y = y;
-      if (still() && mouse.inside) start();
-    }, { passive: true });
-    document.addEventListener("pointerleave", () => { mouse.inside = false; mouse.px = null; mouse.vx = mouse.vy = 0; });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) start(); });
     if ("IntersectionObserver" in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) start(); }).observe(cv);
-    let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { build(); start(); }, 150); });
+    // follow the real size of the section, not window resizes: a scrollbar appearing or the layout switching at
+    // 1180px changes the size without any resize event, and a stale canvas would be stretched into an oval
+    let rt; const rebuild = () => { clearTimeout(rt); rt = setTimeout(() => { build(); start(); if (!raf) frame(0); }, 100); };
+    if ("ResizeObserver" in window) new ResizeObserver(rebuild).observe(sec); else window.addEventListener("resize", rebuild);
+    // market status and the sun move slowly: refresh every 30 s
+    setInterval(() => { status = marketStatus(); sun = sunVec(); statusLine(status); if (!raf) frame(0); }, 30000);
     build(); start();
-    // the cards move the grid's centre when the layout changes: re-centre the galaxy
-    galaxy.recentre = () => { build(); start(); };
+    if (still()) frame(0);
+    globe.rebuild = () => { build(); if (!raf) frame(0); };
   }
 
-  // Solar system (wide screens only): Technical is the sun in the middle, the other six topic cards orbit it on
-  // an ellipse, one turn in 4 minutes. Nearer planets (lower on screen) are larger and fully opaque. Cards are moved
-  // with transform only. Hovering a card eases the orbit to a stop (and eases it back) so a planet is easy to click.
+  // Orbit (wide screens only): all seven topic cards circle the globe on an ellipse, one turn in 4 minutes.
+  // Nearer cards (lower on screen) are larger and fully opaque. Cards move by transform only. Hovering a card
+  // eases the orbit to a stop (and eases it back) so a card is easy to click.
   function orbit(grid) {
     const wide = () => window.matchMedia("(min-width: 1180px)").matches;
     const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const ps = [...grid.querySelectorAll(".lp-card:not(.feature)")];
+    const ps = [...grid.querySelectorAll(".lp-card")];
     let size = [], W = 0, H = 0, angle = -Math.PI / 2, speed = 1, hover = null, last = 0, raf = 0;
     const measure = () => { W = grid.clientWidth; H = grid.clientHeight; size = ps.map(c => [c.offsetWidth, c.offsetHeight]); ps.forEach(c => c._k = 1); };
     function place() {
-      const cx = W / 2, cy = H / 2, rx = Math.min(W / 2 - 150, 520), ry = H / 2 - 120;
+      const cx = W / 2, cy = H / 2, rx = Math.min(W / 2 - 140, 560), ry = H / 2 - 115;
       ps.forEach((c, i) => {
         const t = angle + i * Math.PI * 2 / ps.length, x = cx + rx * Math.cos(t), y = cy + ry * Math.sin(t);
         const depth = (Math.sin(t) + 1) / 2;                                   // 0 = far (top), 1 = near (bottom)
         c._k += ((c === hover ? 1.08 : 1) - c._k) * 0.18;                       // hover grow, eased
         const k = (0.86 + depth * 0.2) * c._k, [w, h] = size[i];
         c.style.transform = `translate3d(${(x - w / 2).toFixed(2)}px, ${(y - h / 2).toFixed(2)}px, 0) scale(${k.toFixed(4)})`;
-        c.style.opacity = c === hover ? "1" : (0.8 + depth * 0.2).toFixed(3);
+        c.style.opacity = c === hover ? "1" : (0.82 + depth * 0.18).toFixed(3);
         const z = c === hover ? "30" : String(2 + Math.round(depth * 10));
         if (c.style.zIndex !== z) c.style.zIndex = z;
       });
@@ -273,11 +273,14 @@
       measure(); place();
       if (!still()) raf = requestAnimationFrame(frame);
     }
-    grid.addEventListener("pointerover", ev => { hover = ev.target.closest(".lp-card:not(.feature)"); });
+    grid.addEventListener("pointerover", ev => { hover = ev.target.closest(".lp-card"); });
     grid.addEventListener("pointerleave", () => { hover = null; });
     document.addEventListener("visibilitychange", () => { if (!document.hidden && !raf && wide() && !still()) { last = 0; raf = requestAnimationFrame(frame); } });
-    let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { reset(); if (galaxy.recentre) galaxy.recentre(); }, 150); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (wide()) measure(); });
+    // re-place on any real size change of the grid (also catches the 1180px switch caused by a scrollbar)
+    let rt; const again = () => { clearTimeout(rt); rt = setTimeout(reset, 100); };
+    if ("ResizeObserver" in window) new ResizeObserver(again).observe(grid); else window.addEventListener("resize", again);
+    window.matchMedia("(min-width: 1180px)").addEventListener("change", again);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (wide()) { measure(); place(); } if (globe.rebuild) globe.rebuild(); });
     reset();
   }
 
@@ -286,7 +289,6 @@
     if (S) {
       const t = new Date(S.generated).toLocaleString("th-TH-u-ca-gregory", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
       document.getElementById("lp-asof").innerHTML = `อัปเดตล่าสุด ${t} น.`;
-      heroBg(S);
     }
     const cards = [];
 
@@ -353,8 +355,8 @@
     const grid = document.getElementById("lp-grid");
     grid.classList.add("orbit");
     grid.innerHTML = cards.map(card).join("");
-    galaxy();
     orbit(grid);
+    globe();
     // sparklines draw themselves in (CSS animates the dash over a normalised path length)
     grid.querySelectorAll(".spark .sl").forEach(p => p.setAttribute("pathLength", "1"));
     // soft spotlight that follows the pointer on each card
@@ -364,5 +366,7 @@
       c.style.setProperty("--mx", `${ev.clientX - r.left}px`); c.style.setProperty("--my", `${ev.clientY - r.top}px`);
     });
   }
+  // pause the endless CSS animations while the tab is hidden
+  document.addEventListener("visibilitychange", () => document.body.classList.toggle("lp-paused", document.hidden));
   init();
 })();

@@ -3,20 +3,20 @@ body.landing { background: radial-gradient(1000px 700px at -10% 60%, rgba(24,194
 .lp-card { min-width: 0; }
 .landing .muted { color: #9db3d3; }
 
-.lp-hero { position: relative; overflow: hidden; background:
-  radial-gradient(1100px 500px at 85% -10%, rgba(47,123,255,.25), transparent 60%),
-  radial-gradient(700px 320px at 0% 0%, rgba(24,194,156,.10), transparent 60%),
-  linear-gradient(120deg, #1a52a3 0%, #0f3170 40%, rgba(8,23,48,0) 100%); }
-.lp-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
-  background-size: 48px 48px; mask-image: linear-gradient(180deg, #000 40%, transparent 100%); }
-.lp-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,.35) 38%, #000 62%); mask-image: linear-gradient(90deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,.35) 38%, #000 62%); }
+.lp-hero { position: relative; }   /* no band of its own: the page background runs straight from the headline into the globe */
 .lp-top, .lp-hero-inner, .lp-tape-inner, .lp-main, .lp-foot { max-width: 1320px; margin: 0 auto; padding-left: 24px; padding-right: 24px; box-sizing: border-box; }
 .lp-top { position: relative; display: flex; justify-content: space-between; align-items: center; padding-top: 18px; font-size: 13.5px; }
 .lp-top .sb-home { color: #fff; text-decoration: none; font-size: 15px; }
 .lp-live { color: #9fb2cf; display: flex; align-items: center; gap: 8px; }
-.lp-hero-inner { position: relative; padding-top: 64px; padding-bottom: 88px; }
+.lp-hero-inner { position: relative; z-index: 1; padding-top: 56px; padding-bottom: 0; text-align: center; }
+.lp-markets { margin: 18px auto 0; display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 999px; font-size: 13.5px; color: #c3d6f0;
+  background: rgba(8,20,40,.55); border: 1px solid rgba(127,245,210,.18); max-width: 100%; box-sizing: border-box; flex-wrap: wrap; justify-content: center; }
+.lp-markets:empty { display: none; }
+.lp-markets b { color: #fff; }
+.lp-markets .nw { white-space: nowrap; }
+.lp-markets .dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7f9e; flex: none; }
+.lp-markets .dot.on { background: #5ef0c4; box-shadow: 0 0 10px #5ef0c4; animation: lp-pulse-g 2s infinite; }
+@keyframes lp-pulse-g { 0% { box-shadow: 0 0 0 0 rgba(94,240,196,.6); } 70%, 100% { box-shadow: 0 0 0 8px rgba(94,240,196,0); } }
 .lp-eyebrow { text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 700; color: #a9d0ff; margin: 0 0 14px; }
 .lp-hero h1 { font-size: clamp(34px, 5.2vw, 60px); line-height: 1.12; margin: 0; color: #fff; font-weight: 700; letter-spacing: -.5px; }
 .lp-hero h1 span { font-size: .62em; display: inline-block; margin-top: 6px; letter-spacing: 0; background: linear-gradient(90deg, #cfe6ff, #7ff5d2); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -103,40 +103,12 @@ body.landing { background: radial-gradient(1000px 700px at -10% 60%, rgba(24,194
 @keyframes lp-drift { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(4%, 6%) scale(1.12); } }
 @keyframes lp-pulse { 0% { box-shadow: 0 0 0 0 rgba(255,193,77,.55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(255,193,77,0); } }
 
-/* hero: drifting aurora, staggered title, shimmering Thai subtitle, S&P line drawing in */
-.lp-hero::after { content: ""; position: absolute; inset: -30% -10% auto auto; width: 70%; height: 140%; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(94,240,196,.16), transparent 70%), radial-gradient(closest-side at 30% 70%, rgba(139,92,246,.18), transparent 70%);
-  filter: blur(10px); animation: lp-drift 18s ease-in-out infinite; }
 .lp-eyebrow, .lp-hero h1 { animation: lp-rise .8s cubic-bezier(.2,.7,.2,1) both; }
 .lp-hero h1 { animation-delay: .1s; }
 .lp-hero h1 span { background: linear-gradient(90deg, #cfe6ff 0%, #7ff5d2 30%, #cfe6ff 55%, #a8b8ff 80%, #cfe6ff 100%); background-size: 200% auto;
   -webkit-background-clip: text; background-clip: text; animation: lp-rise .8s .25s cubic-bezier(.2,.7,.2,1) both, lp-shine 7s 1s linear infinite; }
-/* hero candlesticks (S&P 500, real daily bars) */
-.lp-candles line { stroke-width: 1.2; }
-.cd.up line { stroke: rgba(94,240,196,.55); } .cd.up rect { fill: rgba(94,240,196,.42); stroke: rgba(94,240,196,.8); stroke-width: .8; }
-.cd.dn line { stroke: rgba(255,143,160,.55); } .cd.dn rect { fill: rgba(255,143,160,.32); stroke: rgba(255,143,160,.8); stroke-width: .8; }
-.cd.live rect { filter: drop-shadow(0 0 6px currentColor); }
-.cd.up.live { color: #5ef0c4; } .cd.dn.live { color: #ff8fa0; }
-.lp-ema { fill: none; stroke: #ffd166; stroke-opacity: .75; stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 1; }
-.lp-emalab { font-size: 11px; font-weight: 700; letter-spacing: 1px; fill: rgba(255,209,102,.7); }
-.lp-lastln { stroke: rgba(255,255,255,.35); stroke-dasharray: 3 4; }
-.lp-lastdot { fill: #fff; }
-.lp-lastlab rect { fill: rgba(5,13,26,.72); stroke: rgba(94,240,196,.5); }
-.lp-lastlab.dn rect { stroke: rgba(255,143,160,.55); }
-.lp-lastlab .n { font-size: 11px; font-weight: 700; letter-spacing: .5px; fill: #a9d0ff; }
-.lp-lastlab .v { font-size: 14px; font-weight: 700; fill: #fff; font-variant-numeric: tabular-nums; }
-.lp-lastlab .v tspan { font-size: 11.5px; fill: #5ef0c4; } .lp-lastlab.dn .v tspan { fill: #ff8fa0; }
-@keyframes lp-candle { from { opacity: 0; transform: scaleY(0); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
-@keyframes lp-tick { 0%, 100% { transform: scaleY(1); } 30% { transform: scaleY(1.35); } 55% { transform: scaleY(.8); } 80% { transform: scaleY(1.15); } }
-@keyframes lp-blink { 0%, 100% { opacity: 1; r: 3.5; } 50% { opacity: .35; r: 6; } }
-.lp-bg.anim .cd { transform-box: fill-box; transform-origin: center; animation: lp-candle .45s cubic-bezier(.2,.8,.3,1) both; animation-delay: calc(.3s + var(--k) * 32ms); }
-.lp-bg.anim .lp-ema { animation: lp-draw 2.4s .9s cubic-bezier(.4,0,.2,1) both; }
-.lp-bg.anim .lp-emalab, .lp-bg.anim .lp-lastln, .lp-bg.anim .lp-lastlab, .lp-bg.anim .lp-lastdot { animation: lp-fade .6s 2.6s both; }
-.lp-bg .cd.live rect { transform-box: fill-box; transform-origin: bottom; animation: lp-tick 2.8s 3.2s ease-in-out infinite; }
-.lp-bg .lp-lastdot { animation: lp-blink 1.6s 3.2s ease-in-out infinite; }
 /* tab hidden: pause only the endless loops (entrance animations must still finish) */
-body.lp-paused .lp-hero::after, body.lp-paused .lp-hero h1 span, body.lp-paused .lp-bg .cd.live rect, body.lp-paused .lp-bg .lp-lastdot,
-body.lp-paused .lp-card::after, body.lp-paused .live-dot { animation-play-state: paused; }
+body.lp-paused .lp-hero h1 span, body.lp-paused .lp-card::after, body.lp-paused .live-dot, body.lp-paused .lp-markets .dot { animation-play-state: paused; }
 .landing .live-dot { animation: lp-pulse 2s infinite; border-radius: 50%; }
 
 /* cards: staggered entrance, rotating gradient border and a pointer spotlight on hover, sparklines drawing in */
@@ -173,24 +145,23 @@ body.lp-paused .lp-card::after, body.lp-paused .live-dot { animation-play-state:
 @media (max-width: 640px) { .lp-grid, .lp-about-grid { grid-template-columns: minmax(0, 1fr); } .lp-mkts { grid-template-columns: 1fr; } .lp-hero-inner { padding-top: 44px; } .lp-live { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .lp-card, .lp-btn, .lp-mk, .lp-card .lp-ic, .lp-card .lp-open { transition: none; }
-  .lp-hero::after, .lp-eyebrow, .lp-hero h1, .lp-hero h1 span, .lp-bg .cd, .lp-bg .cd.live rect, .lp-bg .lp-ema, .lp-bg .lp-lastdot, .lp-bg .lp-emalab, .lp-bg .lp-lastln, .lp-bg .lp-lastlab, .landing .live-dot, .lp-card, .lp-card::after,
+  .lp-eyebrow, .lp-hero h1, .lp-hero h1 span, .landing .live-dot, .lp-markets .dot, .lp-card, .lp-card::after,
   .lp-card .spark .sl, .lp-card .spark .sa, .lp-card .spark circle { animation: none; }
 }
 
-/* ---------- Galaxy + solar system (wide screens): Technical is the sun, the other six topics orbit it
-   over an interactive particle galaxy (canvas, drawn by landing.js). Narrower screens keep the grid. */
+/* ---------- Globe + orbit: a dotted Earth (canvas, drawn by landing.js) sits right under the headline; on wide
+   screens all seven topic cards orbit it, on narrower screens the globe gets its own band above the card grid. */
 .lp-sky { position: relative; }
-.lp-main { position: relative; }
-.lp-galaxy { position: absolute; top: -60px; left: calc(50% - 50vw); width: 100vw; height: calc(100% + 120px); pointer-events: none; z-index: 0; display: block; }
-.lp-shoot { position: absolute; top: 8%; left: 70%; width: 140px; height: 1.5px; pointer-events: none; z-index: 0; opacity: 0;
-  background: linear-gradient(90deg, rgba(255,255,255,0), #fff); border-radius: 2px; transform: rotate(-20deg); animation: lp-shoot 11s 4s linear infinite; }
-.lp-shoot.s2 { top: 55%; left: 30%; animation-delay: 9.5s; animation-duration: 14s; }
-@keyframes lp-shoot { 0% { opacity: 0; transform: translate(0, 0) rotate(-20deg); } 2% { opacity: 1; }
-  7% { opacity: 0; transform: translate(-340px, 124px) rotate(-20deg); } 100% { opacity: 0; transform: translate(-340px, 124px) rotate(-20deg); } }
+.lp-main { position: relative; padding-top: 8px; }
+.lp-globe { position: absolute; top: -40px; left: calc(50% - 50vw); width: 100vw; height: calc(100% + 80px); pointer-events: none; z-index: 0; display: block; }
+.lp-globe-band { height: min(440px, 96vw); }
+.lp-grid { position: relative; z-index: 1; }
 
 @media (min-width: 1180px) {
-  .lp-grid.orbit { display: block; position: relative; height: 940px; }
-  /* planets: placed every frame with a transform only (no left/top, no filter, no transform transition) so the
+  .lp-globe-band { display: none; }
+  .lp-main { padding-top: 56px; }
+  .lp-grid.orbit { display: block; position: relative; height: 960px; }
+  /* cards: placed every frame with a transform only (no left/top, no filter, no transform transition) so the
      motion stays on the compositor and does not lag behind the frame */
   .lp-grid.orbit .lp-card { position: absolute; left: 0; top: 0; width: 250px; gap: 8px; padding: 16px 18px 14px; border-radius: 20px; background-color: #0b1a35;
     will-change: transform, opacity; transition: border-color .3s, box-shadow .3s; animation: none; }
@@ -200,21 +171,12 @@ body.lp-paused .lp-card::after, body.lp-paused .live-dot { animation-play-state:
   .lp-grid.orbit .lp-stat { padding-top: 10px; }
   .lp-grid.orbit .lp-stat .v { font-size: 22px; }
   .lp-grid.orbit .lp-stat .spark { width: 100px; height: 32px; }
-  /* the sun */
-  .lp-grid.orbit .lp-card.feature { width: 330px; height: 330px; left: calc(50% - 165px); top: calc(50% - 165px); border-radius: 50%; padding: 46px 44px 40px;
-    justify-content: center; text-align: center; z-index: 8; will-change: auto; border-color: rgba(255,209,102,.45);
-    background-image: radial-gradient(circle at 50% 38%, rgba(255,209,102,.38) 0%, rgba(47,123,255,.34) 42%, rgba(10,28,60,.95) 72%);
-    box-shadow: 0 0 70px rgba(255,190,90,.4), 0 0 160px rgba(47,123,255,.4), inset 0 0 40px rgba(255,220,150,.18); animation: lp-fade .8s .3s both; }
-  .lp-grid.orbit .lp-card.feature:hover { transform: scale(1.03); transition: transform .3s, box-shadow .3s; box-shadow: 0 0 90px rgba(255,190,90,.55), 0 0 200px rgba(47,123,255,.5), inset 0 0 40px rgba(255,220,150,.25); }
-  .lp-grid.orbit .lp-card.feature::before { display: none; }
-  .lp-grid.orbit .lp-card.feature .lp-card-head { flex-direction: column; gap: 4px; }
-  .lp-grid.orbit .lp-card.feature .lp-mk:nth-child(n+6) { display: none; }
+  /* Technical travels with the others: a slightly wider card with the first four markets */
+  .lp-grid.orbit .lp-card.feature { width: 270px; }
+  .lp-grid.orbit .lp-card.feature .lp-mkts { display: block; }
   .lp-grid.orbit .lp-card.feature .lp-mkts-h { display: none; }
-  .lp-grid.orbit .lp-card.feature .lp-mk { padding: 3px 0; grid-template-columns: minmax(0, 1fr) auto 64px; }
-  .lp-grid.orbit .lp-card.feature .lp-stat { border-top: 0; justify-content: center; padding-top: 2px; }
+  .lp-grid.orbit .lp-card.feature .lp-mk:nth-child(n+6) { display: none; }
+  .lp-grid.orbit .lp-card.feature .lp-mk { padding: 3px 0; }
   .lp-grid.orbit .lp-card.feature .lp-stat .spark { display: none; }
-  .lp-grid.orbit .lp-card.feature .lp-stat .v { font-size: 22px; }
-  .lp-grid.orbit .lp-card.feature .lp-ic { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .lp-shoot, .lp-grid.orbit .lp-card.feature { animation: none; } }
-body.lp-paused .lp-shoot { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .lp-markets .dot.on { animation: none; } }
