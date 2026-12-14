@@ -169,7 +169,7 @@ void main(){
       const wide = wideNow();
       const sr = sec.getBoundingClientRect(), g = grid.getBoundingClientRect();     // the globe sits in the middle of the orbit
       const gx = g.left - sr.left + g.width / 2, gy = g.top - sr.top + g.height / 2;
-      R = wide ? Math.min(235, g.width * 0.185, g.height * 0.255) : Math.min(g.width * 0.27, g.height * 0.17, 160);
+      R = wide ? Math.min(235, g.width * 0.185, g.height * 0.255) : Math.min(g.width * 0.27, g.height * 0.23, 160);
       S = Math.ceil(R * 2.8); cx = cy = S / 2;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       for (const c of [cv, nv]) Object.assign(c.style, { left: `${gx - S / 2}px`, top: `${gy - S / 2}px`, width: `${S}px`, height: `${S}px` });
@@ -282,12 +282,26 @@ void main(){
     const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ps = [...grid.querySelectorAll(".lp-card")];
     let size = [], W = 0, H = 0, angle = -Math.PI / 2, speed = 1, hover = null, last = 0, raf = 0;
-    const measure = () => { wd = wide(); W = grid.clientWidth; H = grid.clientHeight; size = ps.map(c => [c.offsetWidth, c.offsetHeight]); ps.forEach(c => c._k = 1); };
+    const measure = () => { wd = wide(); W = grid.clientWidth; H = grid.clientHeight; size = ps.map(c => [c.offsetWidth, c.offsetHeight]); ps.forEach(c => c._k = 1); lut = null; };
+    // equal spacing ALONG the ellipse (equal angles bunch cards where the ellipse is flat): a table from arc
+    // length to angle, built once per size
+    let lut = null;
+    const table = (rx, ry) => {
+      const n = 720, L = new Float64Array(n + 1);
+      for (let i = 1; i <= n; i++) { const a = (i - 0.5) / n * 2 * Math.PI; L[i] = L[i - 1] + Math.hypot(rx * Math.sin(a), ry * Math.cos(a)); }
+      return { n, L, tot: L[n] };
+    };
+    const tAt = u => {                                   // u in [0,1) of the perimeter -> ellipse angle
+      const { n, L, tot } = lut, x = (((u % 1) + 1) % 1) * tot;
+      let lo = 0, hi = n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] <= x) lo = m; else hi = m; }
+      return (lo + (x - L[lo]) / (L[hi] - L[lo] || 1)) / n * 2 * Math.PI;
+    };
     function place() {
       const cx = W / 2, cy = H / 2, cw = size[0] ? size[0][0] / 2 : 0, ch = size[0] ? size[0][1] / 2 : 0;
-      const rx = wd ? Math.min(W / 2 - 140, 560) : Math.min(W / 2 - cw + 14, 330), ry = wd ? H / 2 - 115 : H / 2 - ch - 4;
+      const rx = wd ? Math.min(W / 2 - 140, 560) : Math.min(W / 2 - cw + 14, 360), ry = wd ? H / 2 - 115 : H / 2 - ch - 4;
+      if (!lut) lut = table(rx, ry);
       ps.forEach((c, i) => {
-        const t = angle + i * Math.PI * 2 / ps.length, x = cx + rx * Math.cos(t), y = cy + ry * Math.sin(t);
+        const t = tAt(angle / (2 * Math.PI) + i / ps.length), x = cx + rx * Math.cos(t), y = cy + ry * Math.sin(t);
         const depth = (Math.sin(t) + 1) / 2;                                   // 0 = far (top), 1 = near (bottom)
         c._k += ((c === hover ? 1.05 : 1) - c._k) * 0.18;                       // hover grow, eased
         if (Math.abs(c._k - 1) < 1e-3 && c !== hover) c._k = 1;                // exactly 1 at rest: no scale, crisp text

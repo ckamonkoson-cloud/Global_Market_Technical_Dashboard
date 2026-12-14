@@ -163,23 +163,22 @@ body.lp-paused .lp-hero h1 span, body.lp-paused .lp-card::after, body.lp-paused 
   .lp-grid.orbit .lp-stat .spark, .lp-grid.orbit .lp-card.feature .lp-stat .spark { display: block; width: 100%; height: 28px; margin-top: auto; }
 }
 
-/* ---------- Phones and tablets: the same orbit with compact cards (icon, name, number, change), all one size.
-   The grid makes no stacking context here, so far cards (z 1-3) pass behind the globe (z 5) and near ones in front. */
+/* ---------- Phones and tablets: the same orbit with small pills of one size (icon, name, headline number).
+   The orbit's height follows the screen (portrait: tall, landscape: wide and about one screen high).
+   The grid makes no stacking context here, so far pills (z 1-3) pass behind the globe (z 5) and near ones in front. */
 @media (max-width: 1179.98px) {
-  .lp-grid.orbit { display: block; position: relative; z-index: auto; height: clamp(660px, 210vw, 860px); margin-top: 0; }
+  .lp-grid.orbit { display: block; position: relative; z-index: auto; height: clamp(350px, min(140vw, calc(100svh - 16px)), 640px); margin-top: 0; }
   .lp-sky .lp-globe { z-index: 5; }
-  .lp-grid.orbit .lp-card { position: absolute; left: 0; top: 0; width: 148px; height: 110px; box-sizing: border-box; overflow: hidden;
-    gap: 5px; padding: 9px 11px 8px; border-radius: 14px; background-color: #0b1a35;
+  .lp-grid.orbit .lp-card { position: absolute; left: 0; top: 0; width: 146px; height: 50px; box-sizing: border-box; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center; gap: 0; padding: 0 8px 0 42px; border-radius: 14px; background-color: #0b1a35;
     will-change: transform, opacity; transition: border-color .3s; animation: none; }
   .lp-grid.orbit .lp-card:hover { transform: none; }
-  .lp-grid.orbit .lp-desc, .lp-grid.orbit .lp-card-foot, .lp-grid.orbit .lp-mkts, .lp-grid.orbit .lp-tag, .lp-grid.orbit .lp-stat .spark { display: none; }
-  .lp-grid.orbit .lp-card-head { gap: 7px; }
-  .lp-grid.orbit .lp-card-head > div { min-width: 0; }
-  .lp-grid.orbit .lp-ic { width: 26px; height: 26px; padding: 5px; border-radius: 8px; }
-  .lp-grid.orbit .lp-card h3 { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lp-grid.orbit .lp-stat { flex: 1; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 1px; padding-top: 6px; margin-top: 0; }
-  .lp-grid.orbit .lp-stat .k { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lp-grid.orbit .lp-stat .v { font-size: 17px; }
-  .lp-grid.orbit .lp-stat .v small { font-size: 11px; margin-left: 2px; }
-  .lp-grid.orbit .lp-stat .d { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lp-grid.orbit .lp-desc, .lp-grid.orbit .lp-card-foot, .lp-grid.orbit .lp-mkts, .lp-grid.orbit .lp-tag,
+  .lp-grid.orbit .lp-stat .spark, .lp-grid.orbit .lp-stat .k, .lp-grid.orbit .lp-stat .d, .lp-grid.orbit .lp-stat .muted { display: none; }
+  .lp-grid.orbit .lp-card-head { display: block; position: static; }
+  .lp-grid.orbit .lp-ic { position: absolute; left: 9px; top: 12px; width: 26px; height: 26px; padding: 5px; border-radius: 8px; }
+  .lp-grid.orbit .lp-card h3 { font-size: 12.5px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lp-grid.orbit .lp-stat { display: block; padding: 0; margin: 0; border: 0; }
+  .lp-grid.orbit .lp-stat .v { font-size: 14px; line-height: 1.25; white-space: nowrap; }
+  .lp-grid.orbit .lp-stat .v small { font-size: 10.5px; margin-left: 2px; }
 }
