@@ -87,6 +87,8 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+/* phones in landscape: stop the browser from enlarging paragraph text on its own (iOS Safari, some Android) */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   background: var(--bg);
   color: var(--text);
