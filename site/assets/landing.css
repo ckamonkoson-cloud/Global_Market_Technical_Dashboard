@@ -4,7 +4,7 @@ body.landing { background: radial-gradient(1000px 700px at -10% 60%, rgba(24,194
 .landing .muted { color: #9db3d3; }
 
 .lp-hero { position: relative; }   /* no band of its own: the page background runs straight from the headline into the globe */
-.lp-top, .lp-hero-inner, .lp-tape-inner, .lp-main, .lp-foot { max-width: 1320px; margin: 0 auto; padding-left: 24px; padding-right: 24px; box-sizing: border-box; }
+.lp-top, .lp-hero-inner, .lp-main, .lp-foot { max-width: 1320px; margin: 0 auto; padding-left: 24px; padding-right: 24px; box-sizing: border-box; }
 .lp-top { position: relative; display: flex; justify-content: space-between; align-items: center; padding-top: 18px; font-size: 13.5px; }
 .lp-top .sb-home { color: #fff; text-decoration: none; font-size: 15px; }
 .lp-live { color: #9fb2cf; display: flex; align-items: center; gap: 8px; }
@@ -20,15 +20,6 @@ body.landing { background: radial-gradient(1000px 700px at -10% 60%, rgba(24,194
 .lp-btn.primary { background: #2f7bff; border-color: #2f7bff; color: #fff; box-shadow: 0 8px 24px rgba(47,123,255,.35); }
 .lp-btn.primary:hover { background: #4a8dff; }
 
-.lp-tape { position: relative; border-top: 1px solid rgba(255,255,255,.08); background: rgba(5,12,24,.65); backdrop-filter: blur(6px); }
-.lp-tape-inner { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; }
-.lp-tape-inner::-webkit-scrollbar { display: none; }
-.lp-tk { display: flex; flex-direction: column; gap: 1px; padding: 12px 18px; border-left: 1px solid rgba(255,255,255,.07); text-decoration: none; min-width: 112px; flex: 1 0 auto; }
-.lp-tk:first-child { border-left: 0; padding-left: 0; }
-.lp-tk:hover .n { color: #fff; }
-.lp-tk .n { font-size: 11.5px; color: #c3d6f0; white-space: nowrap; }
-.lp-tk .v { font-size: 15px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
-.lp-tk .c { font-size: 12px; font-variant-numeric: tabular-nums; }
 .landing .up { color: #5ef0c4; } .landing .down { color: #ff8fa0; } .landing .flat { color: #c3d6f0; }
 
 .lp-main { padding-top: 40px; padding-bottom: 40px; }
@@ -173,4 +164,4 @@ body.lp-paused .lp-hero h1 span, body.lp-paused .lp-card::after, body.lp-paused 
   .lp-grid.orbit .lp-stat .d { height: 2.6em; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .lp-grid.orbit .lp-stat .spark, .lp-grid.orbit .lp-card.feature .lp-stat .spark { display: block; width: 100%; height: 28px; margin-top: auto; }
 }
-}
+
