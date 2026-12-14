@@ -112,7 +112,8 @@
       const gx = g.left - sr.left + g.width / 2, gy = g.top - sr.top + g.height / 2;
       R = wide ? Math.min(235, g.width * 0.185, g.height * 0.255) : Math.min(g.width * 0.42, g.height * 0.42, 190);
       S = Math.ceil(R * 2.8); cx = cy = S / 2;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      CITY.forEach(c => { c.w = null; });         // label widths re-measured once fonts settle
       Object.assign(cv.style, { left: `${gx - S / 2}px`, top: `${gy - S / 2}px`, width: `${S}px`, height: `${S}px` });
       cv.width = cv.height = Math.round(S * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -140,16 +141,21 @@
 
     // projection of a unit vector (earth frame) with lift h; returns [x, y, z, visible] (same view as d3's)
     let sinC = 0, cosC = 1;
+    // writes into one shared buffer P (no new arrays per call: garbage-collection pauses show up as stutter)
+    const P = new Float64Array(4), V = new Float64Array(3);
     function projV(v, h = 0) {
       const cl = Math.hypot(v[0], v[1]), sl = v[2], sl0 = cl ? v[1] / cl : 0, cl0 = cl ? v[0] / cl : 1;
       const sd = sl0 * cosC - cl0 * sinC, cd = cl0 * cosC + sl0 * sinC, k = R * (1 + h);
       const x = cx + k * cl * sd, y = cy - k * (cC * sl - sC * cl * cd), z = sC * sl + cC * cl * cd;
-      return [x, y, z, z > 0 || (x - cx) ** 2 + (y - cy) ** 2 > R * R];
+      P[0] = x; P[1] = y; P[2] = z; P[3] = z > 0 || (x - cx) * (x - cx) + (y - cy) * (y - cy) > R * R ? 1 : 0;
+      return P;
     }
     function arcPoint(a, f) {
       const s1 = Math.sin((1 - f) * a.om) / a.so, s2 = Math.sin(f * a.om) / a.so;
-      return projV([a.va[0] * s1 + a.vb[0] * s2, a.va[1] * s1 + a.vb[1] * s2, a.va[2] * s1 + a.vb[2] * s2], Math.sin(f * Math.PI) * a.lift);
+      V[0] = a.va[0] * s1 + a.vb[0] * s2; V[1] = a.va[1] * s1 + a.vb[1] * s2; V[2] = a.va[2] * s1 + a.vb[2] * s2;
+      return projV(V, Math.sin(f * Math.PI) * a.lift);
     }
+    const CITY = Object.values(city), boxes = new Float64Array(CITY.length * 4);
     let t = 0, last = 0, raf = 0, visible = true;
     function frame(ts) {
       const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
@@ -206,11 +212,12 @@
       // the web of links: one path for the thin lines, one for the main corridors
       const thin = new Path2D(), main = new Path2D();
       for (const a of arcs) {
-        let prev = null;
+        let px = 0, py = 0, pv = 0;
+        const path = a.main ? main : thin;
         for (let k = 0, n = a.om > 1 ? 40 : 20; k <= n; k++) {
           const p = arcPoint(a, k / n);
-          if (prev && p[3] && prev[3]) { const P = a.main ? main : thin; P.moveTo(prev[0], prev[1]); P.lineTo(p[0], p[1]); }
-          prev = p;
+          if (k && p[3] && pv) { path.moveTo(px, py); path.lineTo(p[0], p[1]); }
+          px = p[0]; py = p[1]; pv = p[3];
         }
       }
       ctx.lineWidth = 0.7; ctx.strokeStyle = "rgba(130,200,255,.28)"; ctx.stroke(thin);
@@ -228,17 +235,21 @@
       }
       // hubs and labels
       ctx.font = "600 11.5px Sarabun, system-ui, sans-serif"; ctx.textBaseline = "middle";
-      const boxes = [];
-      for (const c of Object.values(city)) {
-        const [x, y, z] = projV(c.v);
+      let nb = 0;
+      for (const c of CITY) {
+        const p = projV(c.v), x = p[0], y = p[1], z = p[2];
         if (z <= 0.05) continue;
         const s = (LABELS.has(c.k) ? 15 : 10) + 3 * Math.sin(t * 2 + c.ph);
         ctx.globalAlpha = Math.min(1, z * 1.6); ctx.drawImage(glow, x - s / 2, y - s / 2, s, s);
         ctx.fillStyle = "#f0fbff"; ctx.beginPath(); ctx.arc(x, y, LABELS.has(c.k) ? 2 : 1.4, 0, 6.2832); ctx.fill();
         if (R > 140 && LABELS.has(c.k) && z > 0.25) {
-          const w = ctx.measureText(c.name).width, bx = [x + 7, y - 14, x + 9 + w, y];
-          if (!boxes.some(o => bx[0] < o[2] && o[0] < bx[2] && bx[1] < o[3] && o[1] < bx[3])) {
-            boxes.push(bx); ctx.globalAlpha = Math.min(0.9, (z - 0.25) * 2.5); ctx.fillStyle = "#e6f6ff"; ctx.fillText(c.name, x + 7, y - 7);
+          if (c.w == null) c.w = ctx.measureText(c.name).width;
+          const x0 = x + 7, y0 = y - 14, x1 = x + 9 + c.w, y1 = y;
+          let hit = false;
+          for (let j = 0; j < nb && !hit; j += 4) hit = x0 < boxes[j + 2] && boxes[j] < x1 && y0 < boxes[j + 3] && boxes[j + 1] < y1;
+          if (!hit) {
+            boxes[nb] = x0; boxes[nb + 1] = y0; boxes[nb + 2] = x1; boxes[nb + 3] = y1; nb += 4;
+            ctx.globalAlpha = Math.min(0.9, (z - 0.25) * 2.5); ctx.fillStyle = "#e6f6ff"; ctx.fillText(c.name, x + 7, y - 7);
           }
         }
       }
@@ -270,10 +281,11 @@
       ps.forEach((c, i) => {
         const t = angle + i * Math.PI * 2 / ps.length, x = cx + rx * Math.cos(t), y = cy + ry * Math.sin(t);
         const depth = (Math.sin(t) + 1) / 2;                                   // 0 = far (top), 1 = near (bottom)
-        c._k += ((c === hover ? 1.08 : 1) - c._k) * 0.18;                       // hover grow, eased
-        const k = (0.86 + depth * 0.2) * c._k, [w, h] = size[i];
+        c._k += ((c === hover ? 1.05 : 1) - c._k) * 0.18;                       // hover grow, eased
+        if (Math.abs(c._k - 1) < 1e-3 && c !== hover) c._k = 1;                // exactly 1 at rest: no scale, crisp text
+        const k = c._k, [w, h] = size[i];
         c.style.transform = `translate3d(${(x - w / 2).toFixed(2)}px, ${(y - h / 2).toFixed(2)}px, 0) scale(${k.toFixed(4)})`;
-        c.style.opacity = c === hover ? "1" : (0.82 + depth * 0.18).toFixed(3);
+        c.style.opacity = c === hover ? "1" : (0.86 + depth * 0.14).toFixed(3);
         const z = c === hover ? "30" : String(2 + Math.round(depth * 10));
         if (c.style.zIndex !== z) c.style.zIndex = z;
       });
