@@ -93,9 +93,8 @@ void main(){
     try { [L, D] = await Promise.all([getJSON("data/globe-land.json"), getJSON("data/globe-dots.json")]); } catch (e) { return; }
     sec.classList.add("lp-sky");
     sec.insertAdjacentHTML("afterbegin", `<canvas class="lp-stars" aria-hidden="true"></canvas><canvas class="lp-globe" aria-hidden="true"></canvas><canvas class="lp-globe lp-net" aria-hidden="true"></canvas>`);
-    const band = document.createElement("div"); band.className = "lp-globe-band"; grid.before(band);
     const sv = sec.querySelector(".lp-stars"), cv = sec.querySelector(".lp-globe"), nv = sec.querySelector(".lp-net"), ctx = nv.getContext("2d");
-    const RAD = Math.PI / 180, wideNow = () => getComputedStyle(band).display === "none";
+    const RAD = Math.PI / 180, wideNow = () => window.matchMedia("(min-width: 1180px)").matches;
 
     // ----- WebGL sphere
     const gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
@@ -168,9 +167,9 @@ void main(){
     }
     function build() {
       const wide = wideNow();
-      const host = wide ? grid : band, sr = sec.getBoundingClientRect(), g = host.getBoundingClientRect();
+      const sr = sec.getBoundingClientRect(), g = grid.getBoundingClientRect();     // the globe sits in the middle of the orbit
       const gx = g.left - sr.left + g.width / 2, gy = g.top - sr.top + g.height / 2;
-      R = wide ? Math.min(235, g.width * 0.185, g.height * 0.255) : Math.min(g.width * 0.42, g.height * 0.42, 190);
+      R = wide ? Math.min(235, g.width * 0.185, g.height * 0.255) : Math.min(g.width * 0.27, g.height * 0.17, 160);
       S = Math.ceil(R * 2.8); cx = cy = S / 2;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       for (const c of [cv, nv]) Object.assign(c.style, { left: `${gx - S / 2}px`, top: `${gy - S / 2}px`, width: `${S}px`, height: `${S}px` });
@@ -178,8 +177,8 @@ void main(){
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (prog) { gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U.C, cv.width / 2, cv.height / 2); gl.uniform1f(U.R, R * dpr); gl.uniform1f(U.SC, sC); gl.uniform1f(U.CC, cC); }
       CITY.forEach(c => { c.w = null; });
-      // static stars, drawn once: over the whole section on wide screens, over the band on narrow ones
-      const top = wide ? -40 : band.offsetTop - 20, hgt = wide ? sec.offsetHeight + 80 : band.offsetHeight + 40;
+      // static stars, drawn once, over the whole section
+      const top = -40, hgt = sec.offsetHeight + 80;
       Object.assign(sv.style, { top: `${top}px`, height: `${hgt}px` });
       const vw = sv.getBoundingClientRect().width, sdpr = Math.min(window.devicePixelRatio || 1, 1.5);
       sv.width = Math.round(vw * sdpr); sv.height = Math.round(hgt * sdpr);
@@ -273,17 +272,20 @@ void main(){
     globe.rebuild = rebuild;
   }
 
-  // Orbit (wide screens only): all seven topic cards circle the globe on an ellipse, one turn in 4 minutes.
-  // Nearer cards (lower on screen) are larger and fully opaque. Cards move by transform only. Hovering a card
+  // Orbit: all seven topic cards circle the globe on an ellipse, one turn in 4 minutes. Wide screens: a wide
+  // ellipse of full cards. Phones and tablets: compact cards on a tall ellipse; there the cards cannot clear
+  // the globe, so cards on the far half pass BEHIND it (a real orbit) and the near half in front. Cards move by transform only. Hovering a card
   // eases the orbit to a stop (and eases it back) so a card is easy to click.
   function orbit(grid) {
     const wide = () => window.matchMedia("(min-width: 1180px)").matches;
+    let wd = true;
     const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ps = [...grid.querySelectorAll(".lp-card")];
     let size = [], W = 0, H = 0, angle = -Math.PI / 2, speed = 1, hover = null, last = 0, raf = 0;
-    const measure = () => { W = grid.clientWidth; H = grid.clientHeight; size = ps.map(c => [c.offsetWidth, c.offsetHeight]); ps.forEach(c => c._k = 1); };
+    const measure = () => { wd = wide(); W = grid.clientWidth; H = grid.clientHeight; size = ps.map(c => [c.offsetWidth, c.offsetHeight]); ps.forEach(c => c._k = 1); };
     function place() {
-      const cx = W / 2, cy = H / 2, rx = Math.min(W / 2 - 140, 560), ry = H / 2 - 115;
+      const cx = W / 2, cy = H / 2, cw = size[0] ? size[0][0] / 2 : 0, ch = size[0] ? size[0][1] / 2 : 0;
+      const rx = wd ? Math.min(W / 2 - 140, 560) : Math.min(W / 2 - cw + 14, 330), ry = wd ? H / 2 - 115 : H / 2 - ch - 4;
       ps.forEach((c, i) => {
         const t = angle + i * Math.PI * 2 / ps.length, x = cx + rx * Math.cos(t), y = cy + ry * Math.sin(t);
         const depth = (Math.sin(t) + 1) / 2;                                   // 0 = far (top), 1 = near (bottom)
@@ -292,7 +294,7 @@ void main(){
         const k = c._k, [w, h] = size[i];
         c.style.transform = `translate3d(${(x - w / 2).toFixed(2)}px, ${(y - h / 2).toFixed(2)}px, 0) scale(${k.toFixed(4)})`;
         c.style.opacity = c === hover ? "1" : (0.86 + depth * 0.14).toFixed(3);
-        const z = c === hover ? "30" : String(2 + Math.round(depth * 10));
+        const z = c === hover ? "30" : String(wd ? 2 + Math.round(depth * 10) : depth < 0.5 ? 1 + Math.round(depth * 4) : 10 + Math.round(depth * 10));
         if (c.style.zIndex !== z) c.style.zIndex = z;
       });
     }
@@ -305,18 +307,17 @@ void main(){
     }
     function reset() {
       cancelAnimationFrame(raf); raf = 0; last = 0;
-      if (!wide()) { ps.forEach(c => { c.style.transform = c.style.opacity = c.style.zIndex = ""; }); return; }
       measure(); place();
       if (!still()) raf = requestAnimationFrame(frame);
     }
     grid.addEventListener("pointerover", ev => { hover = ev.target.closest(".lp-card"); });
     grid.addEventListener("pointerleave", () => { hover = null; });
-    document.addEventListener("visibilitychange", () => { if (!document.hidden && !raf && wide() && !still()) { last = 0; raf = requestAnimationFrame(frame); } });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && !raf && !still()) { last = 0; raf = requestAnimationFrame(frame); } });
     // re-place on any real size change of the grid (also catches the 1180px switch caused by a scrollbar)
     let rt; const again = () => { clearTimeout(rt); rt = setTimeout(reset, 100); };
     if ("ResizeObserver" in window) new ResizeObserver(again).observe(grid); else window.addEventListener("resize", again);
     window.matchMedia("(min-width: 1180px)").addEventListener("change", again);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (wide()) { measure(); place(); } if (globe.rebuild) globe.rebuild(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); place(); if (globe.rebuild) globe.rebuild(); });
     reset();
   }
 
