@@ -63,6 +63,15 @@
   // Measured on this machine (Intel UHD): drawing the detailed map on a 2D canvas every frame gave ~6 fps.
   // Both canvases ignore the pointer, so every card stays clickable. Pauses when hidden / off screen; one still
   // frame under reduced motion.
+  // ---------- Opening sequence, one clock for everything: the headline rises (CSS), then the globe fades and
+  // grows in, the network lines fade in over it, and the cards come out of the globe one by one.
+  // INTRO.t0 (seconds, performance.now() timebase) is set when the globe is ready, at least 0.45 s after load;
+  // without the globe the cards start on their own at 1.5 s. Reduced motion: everything is simply there.
+  const INTRO = { t0: null };
+  const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3);
+  const introAt = (delay, dur) => window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1
+    : INTRO.t0 == null ? 0 : ease((performance.now() / 1000 - INTRO.t0 - delay) / dur);
+
   const VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
   const FS = `precision highp float;
 uniform sampler2D T;uniform vec2 C;uniform float R,LON,SC,CC;uniform vec3 SUN;
@@ -228,6 +237,8 @@ void main(){
           px = p[0]; py = p[1]; pv = p[3];
         }
       }
+      const na = introAt(0.7, 1.4);                                            // lines fade in after the globe
+      ctx.globalAlpha = na;
       ctx.lineWidth = 0.7; ctx.strokeStyle = "rgba(130,200,255,.26)"; ctx.stroke(thin);
       ctx.lineWidth = 1; ctx.strokeStyle = "rgba(150,215,255,.42)"; ctx.stroke(main);
       // travelling lights on the main corridors only: exact position every frame, a short tail
@@ -238,7 +249,7 @@ void main(){
           const ff = f - k * 0.02; if (ff < 0) continue;
           const p = arcPoint(a, ff); if (!p[3]) continue;
           const s = k ? 7 - 2 * k : 12;
-          ctx.globalAlpha = (k ? 0.4 - k * 0.12 : 1) * fade;
+          ctx.globalAlpha = (k ? 0.4 - k * 0.12 : 1) * fade * na;
           ctx.drawImage(glow, p[0] - s / 2, p[1] - s / 2, s, s);
         }
       }
@@ -249,13 +260,13 @@ void main(){
         const p = projV(c.v), x = p[0], y = p[1], z = p[2];
         if (z <= 0.05) continue;
         const big = LABELS.has(c.k), s = big ? 14 : 9;
-        ctx.globalAlpha = Math.min(1, z * 1.6); ctx.drawImage(glow, x - s / 2, y - s / 2, s, s);
+        ctx.globalAlpha = Math.min(1, z * 1.6) * na; ctx.drawImage(glow, x - s / 2, y - s / 2, s, s);
         if (R > 140 && big && z > 0.25) {
           if (c.w == null) c.w = ctx.measureText(c.name).width;
           const x0 = x + 7, y0 = y - 14, x1 = x + 9 + c.w, y1 = y;
           let hit = false;
           for (let j = 0; j < nb && !hit; j += 4) hit = x0 < boxes[j + 2] && boxes[j] < x1 && y0 < boxes[j + 3] && boxes[j + 1] < y1;
-          if (!hit) { boxes[nb] = x0; boxes[nb + 1] = y0; boxes[nb + 2] = x1; boxes[nb + 3] = y1; nb += 4; ctx.globalAlpha = Math.min(0.9, (z - 0.25) * 2.5); ctx.fillText(c.name, x + 7, y - 7); }
+          if (!hit) { boxes[nb] = x0; boxes[nb + 1] = y0; boxes[nb + 2] = x1; boxes[nb + 3] = y1; nb += 4; ctx.globalAlpha = Math.min(0.9, (z - 0.25) * 2.5) * na; ctx.fillText(c.name, x + 7, y - 7); }
         }
       }
       ctx.globalAlpha = 1;
@@ -270,6 +281,11 @@ void main(){
     setInterval(() => { sun = sunVec(); }, 60000);
     build(); frame(performance.now());
     globe.rebuild = rebuild;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (INTRO.t0 == null) INTRO.t0 = Math.max(performance.now(), 450) / 1000;
+      const wait = Math.max(0, INTRO.t0 * 1000 - performance.now());
+      setTimeout(() => sec.classList.add("lp-on"), wait);
+    }));
   }
 
   // Orbit: all seven topic cards circle the globe on an ellipse, one turn in 4 minutes. Wide screens: a wide
@@ -301,13 +317,15 @@ void main(){
       const rx = wd ? Math.min(W / 2 - 140, 560) : Math.min(W / 2 - cw + 14, 360), ry = wd ? H / 2 - 115 : H / 2 - ch - 4;
       if (!lut) lut = table(rx, ry);
       ps.forEach((c, i) => {
-        const t = tAt(angle / (2 * Math.PI) + i / ps.length), x = cx + rx * Math.cos(t), y = cy + ry * Math.sin(t);
+        const e = introAt(1.0 + i * 0.16, 1.1), r = 0.55 + 0.45 * e;          // intro: out from the globe, fading in
+        const t = tAt(angle / (2 * Math.PI) + i / ps.length), x = cx + rx * r * Math.cos(t), y = cy + ry * r * Math.sin(t);
         const depth = (Math.sin(t) + 1) / 2;                                   // 0 = far (top), 1 = near (bottom)
         c._k += ((c === hover ? 1.05 : 1) - c._k) * 0.18;                       // hover grow, eased
         if (Math.abs(c._k - 1) < 1e-3 && c !== hover) c._k = 1;                // exactly 1 at rest: no scale, crisp text
         const k = c._k, [w, h] = size[i];
         c.style.transform = `translate3d(${(x - w / 2).toFixed(2)}px, ${(y - h / 2).toFixed(2)}px, 0) scale(${k.toFixed(4)})`;
-        c.style.opacity = c === hover ? "1" : (0.86 + depth * 0.14).toFixed(3);
+        c.style.opacity = c === hover ? "1" : ((0.86 + depth * 0.14) * e).toFixed(3);
+        c.style.visibility = e > 0 ? "" : "hidden";
         const z = c === hover ? "30" : String(wd ? 2 + Math.round(depth * 10) : depth < 0.5 ? 1 + Math.round(depth * 4) : 10 + Math.round(depth * 10));
         if (c.style.zIndex !== z) c.style.zIndex = z;
       });
@@ -332,6 +350,7 @@ void main(){
     if ("ResizeObserver" in window) new ResizeObserver(again).observe(grid); else window.addEventListener("resize", again);
     window.matchMedia("(min-width: 1180px)").addEventListener("change", again);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); place(); if (globe.rebuild) globe.rebuild(); });
+    setTimeout(() => { if (INTRO.t0 == null) INTRO.t0 = performance.now() / 1000; }, 1500);
     reset();
   }
 

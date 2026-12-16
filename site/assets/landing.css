@@ -182,3 +182,10 @@ body.lp-paused .lp-hero h1 span, body.lp-paused .lp-card::after, body.lp-paused 
   .lp-grid.orbit .lp-stat .v { font-size: 14px; line-height: 1.25; white-space: nowrap; }
   .lp-grid.orbit .lp-stat .v small { font-size: 10.5px; margin-left: 2px; }
 }
+
+/* ---------- Opening sequence (clock in landing.js): stars fade in, the globe fades and grows in once ready,
+   then lines and cards follow from JS. Transform/opacity only. */
+.lp-stars { animation: lp-fade 2.2s ease-out both; }
+.lp-sky .lp-globe { opacity: 0; transform: scale(.86); transition: opacity 1.4s cubic-bezier(.2,.7,.2,1), transform 1.8s cubic-bezier(.16,.8,.2,1); }
+.lp-sky.lp-on .lp-globe { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .lp-stars { animation: none; } .lp-sky .lp-globe { opacity: 1; transform: none; transition: none; } }
