@@ -7,15 +7,15 @@
    "title": "S&P 500 Sectors P/E Ratios"
   }
  ],
- "fetchedAt": "2026-12-16T20:21:01+00:00",
- "asOf": "2026-12-16T09:30:00+00:00",
+ "fetchedAt": "2026-12-17T17:17:29+00:00",
+ "asOf": "2026-12-17T09:30:00+00:00",
  "rows": [
   {
    "code": "XLRE",
    "name": "Real Estate",
    "flag": null,
    "url": "https://worldperatio.com/sector/sp-500-real-estate",
-   "pe": 30.0,
+   "pe": 30.3373,
    "label": {
     "5": "Undervalued",
     "10": "Undervalued",
@@ -27,11 +27,11 @@
     "20": 36.99
    },
    "dev": {
-    "5": -1.6946366436028,
-    "10": -1.8844631309778,
-    "20": -1.9861853325753
+    "5": -1.5597328320602,
+    "10": -1.8015293452337,
+    "20": -1.8903069926094
    },
-   "trend": 0.024782521896971,
+   "trend": 1.1436018870349,
    "groups": [
     "sector"
    ]
@@ -41,7 +41,7 @@
    "name": "Health Care",
    "flag": null,
    "url": "https://worldperatio.com/sector/sp-500-health-care",
-   "pe": 29.9492,
+   "pe": 29.802,
    "label": {
     "5": "Fair",
     "10": "Expensive",
@@ -53,63 +53,11 @@
     "20": 18.28
    },
    "dev": {
-    "5": 0.9760644695694,
-    "10": 2.1947526158052,
-    "20": 3.5013507023652
+    "5": 0.9406543180178,
+    "10": 2.1560544718439,
+    "20": 3.4571677272182
    },
-   "trend": 8.6416904509575,
-   "groups": [
-    "sector"
-   ]
-  },
-  {
-   "code": "XLP",
-   "name": "Consumer Staples",
-   "flag": null,
-   "url": "https://worldperatio.com/sector/sp-500-consumer-staples",
-   "pe": 24.9236,
-   "label": {
-    "5": "Overvalued",
-    "10": "Overvalued",
-    "20": "Expensive"
-   },
-   "avg": {
-    "5": 23.45,
-    "10": 21.23,
-    "20": 18.59
-   },
-   "dev": {
-    "5": 1.1778999362651,
-    "10": 1.9228165199729,
-    "20": 2.4347525361205
-   },
-   "trend": 3.4565699468491,
-   "groups": [
-    "sector"
-   ]
-  },
-  {
-   "code": "XLI",
-   "name": "Industrials",
-   "flag": null,
-   "url": "https://worldperatio.com/sector/sp-500-industrials",
-   "pe": 24.6159,
-   "label": {
-    "5": "Fair",
-    "10": "Overvalued",
-    "20": "Expensive"
-   },
-   "avg": {
-    "5": 23.73,
-    "10": 20.99,
-    "20": 17.34
-   },
-   "dev": {
-    "5": 0.2712315361326,
-    "10": 1.0121726506226,
-    "20": 2.2015128593041
-   },
-   "trend": -7.5350686065672,
+   "trend": 8.0467440009126,
    "groups": [
     "sector"
    ]
@@ -119,7 +67,7 @@
    "name": "Information Technology",
    "flag": null,
    "url": "https://worldperatio.com/sector/sp-500-information-technology",
-   "pe": 23.9967,
+   "pe": 25.1176,
    "label": {
     "5": "Cheap",
     "10": "Fair",
@@ -131,11 +79,63 @@
     "20": 19.83
    },
    "dev": {
-    "5": -2.6667351913307,
-    "10": -0.44201287876312,
-    "20": 0.667975574183
+    "5": -2.3375524947872,
+    "10": -0.25881737652404,
+    "20": 0.84762713765967
    },
-   "trend": -10.457275874197,
+   "trend": -6.3396744722719,
+   "groups": [
+    "sector"
+   ]
+  },
+  {
+   "code": "XLI",
+   "name": "Industrials",
+   "flag": null,
+   "url": "https://worldperatio.com/sector/sp-500-industrials",
+   "pe": 25.0959,
+   "label": {
+    "5": "Fair",
+    "10": "Overvalued",
+    "20": "Expensive"
+   },
+   "avg": {
+    "5": 23.73,
+    "10": 20.99,
+    "20": 17.34
+   },
+   "dev": {
+    "5": 0.41802501605554,
+    "10": 1.1461834831649,
+    "20": 2.3467473524962
+   },
+   "trend": -5.6970927281955,
+   "groups": [
+    "sector"
+   ]
+  },
+  {
+   "code": "XLP",
+   "name": "Consumer Staples",
+   "flag": null,
+   "url": "https://worldperatio.com/sector/sp-500-consumer-staples",
+   "pe": 24.7639,
+   "label": {
+    "5": "Overvalued",
+    "10": "Overvalued",
+    "20": "Expensive"
+   },
+   "avg": {
+    "5": 23.45,
+    "10": 21.23,
+    "20": 18.59
+   },
+   "dev": {
+    "5": 1.0506692160612,
+    "10": 1.8396437685537,
+    "20": 2.3733861051337
+   },
+   "trend": 2.7936500486923,
    "groups": [
     "sector"
    ]
@@ -145,7 +145,7 @@
    "name": "Consumer Discretionary",
    "flag": null,
    "url": "https://worldperatio.com/sector/sp-500-consumer-discretionary",
-   "pe": 23.7777,
+   "pe": 24.0924,
    "label": {
     "5": "Undervalued",
     "10": "Fair",
@@ -157,37 +157,11 @@
     "20": 20.45
    },
    "dev": {
-    "5": -1.5487312878225,
-    "10": -0.40519318766415,
-    "20": 0.76249971344077
+    "5": -1.3816753370846,
+    "10": -0.31998483740828,
+    "20": 0.83464386419385
    },
-   "trend": -1.7891255888017,
-   "groups": [
-    "sector"
-   ]
-  },
-  {
-   "code": "XLB",
-   "name": "Materials",
-   "flag": null,
-   "url": "https://worldperatio.com/sector/sp-500-materials",
-   "pe": 21.5135,
-   "label": {
-    "5": "Fair",
-    "10": "Fair",
-    "20": "Overvalued"
-   },
-   "avg": {
-    "5": 21.37,
-    "10": 19.14,
-    "20": 16.58
-   },
-   "dev": {
-    "5": 0.036164590411476,
-    "10": 0.73979083665339,
-    "20": 1.8143140568741
-   },
-   "trend": -5.6600077955604,
+   "trend": -0.48285655616619,
    "groups": [
     "sector"
    ]
@@ -197,7 +171,7 @@
    "name": "S&P 500 Index",
    "flag": "us",
    "url": "https://worldperatio.com/index/sp-500",
-   "pe": 21.1687,
+   "pe": 21.6908,
    "label": {
     "5": "Fair",
     "10": "Fair",
@@ -209,11 +183,37 @@
     "20": 16.9
    },
    "dev": {
-    "5": -0.79770992366412,
-    "10": 0.13852952292351,
-    "20": 1.2784719101124
+    "5": -0.63700443240581,
+    "10": 0.29031601593162,
+    "20": 1.4349063670412
    },
-   "trend": -5.7310163203144,
+   "trend": -3.4244345343086,
+   "groups": [
+    "sector"
+   ]
+  },
+  {
+   "code": "XLB",
+   "name": "Materials",
+   "flag": null,
+   "url": "https://worldperatio.com/sector/sp-500-materials",
+   "pe": 21.4934,
+   "label": {
+    "5": "Fair",
+    "10": "Fair",
+    "20": "Overvalued"
+   },
+   "avg": {
+    "5": 21.37,
+    "10": 19.14,
+    "20": 16.58
+   },
+   "dev": {
+    "5": 0.031106077765194,
+    "10": 0.73353461155378,
+    "20": 1.8069292380043
+   },
+   "trend": -5.7110274206127,
    "groups": [
     "sector"
    ]
@@ -223,7 +223,7 @@
    "name": "Utilities",
    "flag": null,
    "url": "https://worldperatio.com/sector/sp-500-utilities",
-   "pe": 17.1466,
+   "pe": 17.3386,
    "label": {
     "5": "Cheap",
     "10": "Undervalued",
@@ -235,11 +235,11 @@
     "20": 16.83
    },
    "dev": {
-    "5": -2.8944767189803,
-    "10": -1.4383886255924,
-    "20": 0.14613246873553
+    "5": -2.727997919015,
+    "10": -1.3005170185265,
+    "20": 0.23506252894859
    },
-   "trend": -4.7331684503798,
+   "trend": -3.6130094651821,
    "groups": [
     "sector"
    ]
@@ -249,7 +249,7 @@
    "name": "Communication Services",
    "flag": null,
    "url": "https://worldperatio.com/sector/sp-500-communication-services",
-   "pe": 15.7664,
+   "pe": 16.132,
    "label": {
     "5": "Undervalued",
     "10": "Fair",
@@ -261,11 +261,11 @@
     "20": 16.06
    },
    "dev": {
-    "5": -1.5010960670535,
-    "10": -0.86845298281092,
-    "20": -0.10886504799548
+    "5": -1.3439501396948,
+    "10": -0.74523087293562,
+    "20": 0.028759646150952
    },
-   "trend": -3.2050965479777,
+   "trend": -0.92695720906837,
    "groups": [
     "sector"
    ]
@@ -275,7 +275,7 @@
    "name": "Financials",
    "flag": null,
    "url": "https://worldperatio.com/sector/sp-500-financials",
-   "pe": 15.1987,
+   "pe": 15.3561,
    "label": {
     "5": "Fair",
     "10": "Fair",
@@ -287,11 +287,11 @@
     "20": 13.21
    },
    "dev": {
-    "5": -0.43064354784928,
-    "10": 0.47153585965717,
-    "20": 1.2851875808538
+    "5": -0.3431699455374,
+    "10": 0.56177263085478,
+    "20": 1.3869987063389
    },
-   "trend": -2.1878619049109,
+   "trend": -1.1954112700739,
    "groups": [
     "sector"
    ]
@@ -301,7 +301,7 @@
    "name": "Energy",
    "flag": null,
    "url": "https://worldperatio.com/sector/sp-500-energy",
-   "pe": 12.4329,
+   "pe": 12.6759,
    "label": {
     "5": "Fair",
     "10": "Fair",
@@ -313,11 +313,11 @@
     "20": 15.11
    },
    "dev": {
-    "5": -0.19129497049396,
-    "10": -0.84970273483948,
-    "20": -0.52636545947859
+    "5": -0.11850342988946,
+    "10": -0.80154577883472,
+    "20": -0.47858912351068
    },
-   "trend": -5.336342216175,
+   "trend": -3.5031836566761,
    "groups": [
     "sector"
    ]
