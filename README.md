@@ -3,6 +3,7 @@
 Static dashboard (GitHub Pages) of 22 global indices / assets (plus a Risk-On/Risk-Off gauge), updated by GitHub Actions.
 
 - `scripts/config.py` — asset list, TradingView symbols, parameters
+- `scripts/tvDatafeed/` — vendored copy of tvdatafeed 2.1.0 (MIT; the upstream GitHub repo was removed), see `VENDORED.md`
 - `scripts/build_data.py` — fetches 1000 daily bars per asset via tvdatafeed, computes EMA50/200, RSI(14),
   trend, strategy, performance, monthly rotation and RRG (vs ACWI ETF), writes `site/data/`
 - `scripts/build_commodity.py` — commodity page data (TradingView front/2nd futures and back-adjusted series, CFTC COT, FRED); run after `build_data.py`
